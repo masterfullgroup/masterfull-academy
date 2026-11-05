@@ -13334,3 +13334,26 @@ td {
   .exam-editor-tab,
   .question-mode { padding-inline:14px; }
 }
+
+/* The desktop course grid is re-declared with !important above; reset it on phones. */
+@media (max-width:760px) {
+  body.student-course-open .student-course-page {
+    grid-template-columns:minmax(0,1fr) !important;
+    width:100% !important;
+    min-width:0;
+  }
+  body.student-course-open .student-course-sidebar,
+  body.student-course-open .student-course-content {
+    grid-column:1 !important;
+    width:100% !important;
+    min-width:0;
+    box-sizing:border-box;
+  }
+  body.student-course-open .student-module-space,
+  body.student-course-open .student-module-list,
+  body.student-course-open .student-module {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+}
