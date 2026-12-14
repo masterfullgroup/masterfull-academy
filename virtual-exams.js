@@ -36,6 +36,15 @@ function virtualSetStatus(target, message, state = "") {
   node.dataset.state = state;
 }
 
+function virtualExamOperationError(error) {
+  const message=String(error?.message||"").trim();
+  if(!message)return translateError(error);
+  const normalized=message.toLowerCase();
+  if(normalized.includes("row-level security")||normalized.includes("permission denied"))return "Supabase denegó el acceso al guardar. Revisa los permisos del profesor.";
+  if(normalized.includes("failed to fetch")||normalized.includes("network"))return "No hay conexión con Supabase. Revisa internet e inténtalo de nuevo.";
+  return message;
+}
+
 function virtualExamCourseName(courseId) {
   return (publishedCourses.find(course => course.id === courseId) || getTeacherCourses().find(course => course.id === courseId))?.name || courseId;
 }
@@ -347,7 +356,7 @@ async function virtualSaveExam(publish){
     if(file){virtualSetStatus(page.querySelector("#virtual-exam-upload-status"),"Subiendo el PDF…","loading");const {error:uploadError}=await sb.storage.from(VIRTUAL_EXAM_BUCKET).upload(virtualExamDraftPdfPath,file,{contentType:"application/pdf",upsert:Boolean(virtualExamEditingId)});if(uploadError)throw uploadError;virtualExamPdfExists=true;}
     if(publish){const {error:publishError}=await sb.rpc("publish_virtual_exam",{target_exam_id:examId});if(publishError)throw publishError;}
     virtualSetStatus("#virtual-exam-list-status",publish?"Examen publicado y asignado correctamente.":"Borrador guardado correctamente.","success");virtualExamEditingId="";virtualExamTeacherPage="list";virtualShowExamList();await virtualLoadTeacherExams();
-  }catch(error){console.error("Guardar examen virtual:",error);virtualSetStatus(status,`No se pudo ${publish?"publicar":"guardar"} el examen. ${translateError(error)}`,"error");}
+  }catch(error){console.error("Guardar examen virtual:",error);virtualSetStatus(status,`No se pudo ${publish?"publicar":"guardar"} el examen. ${virtualExamOperationError(error)}`,"error");}
   finally{buttons.forEach(button=>button.disabled=false);}
 }
 

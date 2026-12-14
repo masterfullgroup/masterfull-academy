@@ -61,7 +61,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261213-03/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261213-04/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -89,5 +89,10 @@ assert.match(pdfPolicyMigration, /e\.teacher_id = auth\.uid\(\) and public\.is_t
 assert.match(pdfPolicyMigration, /e\.published[\s\S]*?a\.student_id = auth\.uid\(\)/);
 assert.match(pdfPolicyMigration, /e\.allow_download_before/);
 assert.match(pdfPolicyMigration, /e\.allow_download_after/);
+const publishDiagnosticsMigration = readFileSync(new URL("../supabase/migrations/20261213040000_virtual_exam_publish_diagnostics.sql", import.meta.url), "utf8");
+assert.match(publishDiagnosticsMigration, /La clave de respuestas está incompleta/);
+assert.match(publishDiagnosticsMigration, /El PDF no está guardado en el almacenamiento/);
+assert.match(publishDiagnosticsMigration, /El examen no tiene estudiantes asignados/);
+assert.match(source, /virtualExamOperationError\(error\)/, "La interfaz debe mostrar el motivo que devuelve Supabase.");
 
 console.log("Exámenes virtuales: claves, RLS y flujo independiente de cursos validados.");
