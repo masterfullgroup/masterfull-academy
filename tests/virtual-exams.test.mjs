@@ -61,7 +61,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-05/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-06/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -100,11 +100,15 @@ assert.doesNotMatch(pdfAmbiguityMigration, /trim\(pdf_path\)/, "La función no d
 
 const studentListing = context.virtualStudentCard({ id: "exam-1", title: "Prueba de Física", description: "Evaluación", question_count: 20, duration_minutes: 45, grade_scale: 20, allow_download_after: false }, { id: "attempt-1", attempt_number: 1, status: "submitted", publish_results: true, show_answer_key: true, grade: 18, correct_count: 18, incorrect_count: 1, blank_count: 1, completion_reason: "submitted" }, "finished");
 assert.match(studentListing, /18 \/ 20/);
-assert.match(studentListing, /18 correctas/);
+assert.match(studentListing, /class="correct"><strong>18<\/strong><small>Correctas/);
 assert.match(studentListing, /data-virtual-review="attempt-1"/);
 assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /aún no publica los resultados/);
 assert.doesNotMatch(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /data-virtual-review/);
 assert.match(context.virtualExamCompletionLabel("tab_change"), /cambio de pestaña/i);
+assert.equal(context.virtualExamCompletionLabel("Cambio de pestaña detectado."), "Cerrado por cambio de pestaña");
+assert.equal(context.virtualExamCompletionLabel("fullscreen_exit"), "Cerrado por salir de pantalla completa");
+assert.equal(context.virtualExamCompletionLabel("timeout"), "Tiempo agotado");
+assert.equal(context.virtualExamCompletionLabel("manual_submit"), "Entregado por ti");
 assert.doesNotMatch(context.virtualExamCompletionLabel("tab_change"), /fraude/i);
 assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /pendiente de cierre/);
 assert.match(source, /setInterval\(\(\)=>\{if\(!document\.hidden/);
