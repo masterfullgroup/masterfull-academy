@@ -72,6 +72,8 @@ http://localhost:5500/
 
 La migración `supabase/migrations/20261213000000_virtual_exams.sql` agrega las evaluaciones PDF, asignaciones, intentos, respuestas, incidencias, calificación en PostgreSQL y el bucket privado `virtual-exam-pdfs`. En este repositorio, el workflow `supabase-migrations.yml` aplica migraciones nuevas al subirlas a `main`; requiere que existan los secretos `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_ID` en GitHub Actions. Revisa el resultado del workflow después de publicar.
 
+La migración aditiva `supabase/migrations/20261213010000_independent_virtual_exams.sql` permite crear exámenes sin curso, asignarlos directamente a estudiantes y mantener las evaluaciones de curso existentes. El panel standalone lista solo los exámenes independientes; la base de datos conserva el `course_id` de los registros anteriores. Los nuevos ejercicios aparecen en Exámenes del estudiante únicamente si están publicados y asignados a su perfil.
+
 El profesor crea el examen desde **Exámenes**, carga el PDF, confirma la clave y asigna alumnos matriculados en el curso. La clave no se entrega al navegador durante la evaluación; el servidor calcula la nota al cerrar el intento. El alumno abre su lista de **Exámenes**, rinde la evaluación y las respuestas se sincronizan automáticamente.
 
 El visor PDF.js, la importación OCR Tesseract.js y la exportación XLSX se cargan desde jsDelivr cuando se necesitan; se requiere conexión a Internet para esas bibliotecas. Si la clave no se reconoce con seguridad, el profesor debe corregirla manualmente.

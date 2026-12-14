@@ -13514,3 +13514,58 @@ td {
     max-width:100%;
   }
 }
+
+/* Independent virtual exam workspace */
+.virtual-independent-heading{align-items:flex-end;margin:4px 0 18px}
+.virtual-independent-heading>div{display:grid;gap:4px;min-width:0}
+.virtual-independent-heading h2{margin:0;line-height:1.15;font-size:clamp(24px,2vw,30px)}
+.virtual-independent-heading p{margin:0;font-size:15px}
+.virtual-exam-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.virtual-exam-summary article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid #d9e5e9;border-radius:10px;background:#fff;color:#547080}
+.virtual-exam-summary strong{color:#145c74;font-size:24px;font-variant-numeric:tabular-nums}
+.virtual-independent-toolbar{display:grid;grid-template-columns:minmax(220px,1fr) minmax(170px,230px);gap:10px;margin-bottom:14px}
+.virtual-independent-toolbar input,.virtual-independent-toolbar select,.virtual-assignee-tools input{width:100%;min-height:42px;padding:9px 12px;border:1px solid #cbdbe2;border-radius:8px;background:#fff;color:#183448;font:inherit}
+.virtual-exam-directory{min-width:0}
+.virtual-independent-card{grid-template-columns:minmax(0,1fr);gap:14px;padding:17px 18px}
+.virtual-exam-card-main h3{margin:7px 0 5px;color:#17384b;font-size:18px}
+.virtual-exam-card-main p{margin:0 0 5px;color:#4e6877;font-size:14px}
+.virtual-exam-card-main small{color:#718591;font-size:13px}
+.virtual-independent-actions{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #e5edf0;padding-top:12px}
+.virtual-independent-actions .btn,.virtual-exam-empty .btn{min-height:38px}
+.virtual-exam-empty{padding:24px;text-align:center}
+.virtual-exam-empty strong{display:block;color:#183b4e;font-size:18px}
+.virtual-exam-empty p{margin:8px 0 16px;color:#627887}
+.virtual-form-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.virtual-form-heading .eyebrow{display:block}
+.virtual-form-heading h3{margin:3px 0 0}
+.virtual-assignee-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:12px;align-items:center;margin-bottom:12px}
+.virtual-assignee-tools>label{display:flex;align-items:center;gap:9px;color:#25485a}
+.virtual-assignee-tools>label input{width:18px;height:18px;accent-color:#176780}
+.virtual-assignee-list label[hidden],[data-exam-card][hidden]{display:none!important}
+.virtual-exam-create-form{scroll-margin-top:20px}
+.virtual-teacher-results{scroll-margin-top:20px}
+.btn.danger{border:1px solid #e7c8c7;background:#fff;color:#a33d39}
+.btn.danger:hover{background:#fff5f4}
+@media(max-width:720px){
+ .virtual-independent-heading{align-items:flex-start;flex-direction:column}
+ .virtual-independent-heading>.btn{width:100%}
+ .virtual-exam-summary{grid-template-columns:1fr}
+ .virtual-exam-summary article{padding:11px 14px}
+ .virtual-independent-toolbar,.virtual-assignee-tools{grid-template-columns:1fr}
+ .virtual-independent-card{padding:14px}
+ .virtual-independent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .virtual-independent-actions>.btn,.virtual-independent-actions>.virtual-key-import{width:100%;min-height:40px;justify-content:center}
+}
+.virtual-student-result{display:grid;gap:4px;margin-top:8px;color:#315567}
+.virtual-student-result b{color:#145c74}
+.virtual-student-result small,.virtual-result-pending{font-size:13px}
+.virtual-assignment-dialog{width:min(560px,calc(100vw - 28px));max-height:min(80vh,760px);padding:0;border:1px solid #d5e2e7;border-radius:14px;background:#fff;color:#183448;box-shadow:0 18px 50px rgba(14,48,66,.24)}
+.virtual-assignment-dialog::backdrop{background:rgba(15,38,51,.48)}
+.virtual-assignment-dialog form{display:grid;gap:14px;padding:20px}
+.virtual-assignment-dialog header,.virtual-assignment-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.virtual-assignment-dialog h2{margin:4px 0;color:#17384b;font-size:22px}
+.virtual-assignment-dialog header p{margin:0;color:#617784}
+.virtual-assignment-dialog .virtual-assignment-list{display:grid;gap:7px;max-height:44vh;overflow:auto}
+.virtual-assignment-dialog .virtual-assignment-list label,.virtual-assignee-all{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #e0e9ed;border-radius:8px}
+.virtual-assignment-dialog .virtual-assignment-list label small{margin-left:auto;color:#718591}
+.virtual-assignment-dialog input[type=checkbox]{accent-color:#176780}

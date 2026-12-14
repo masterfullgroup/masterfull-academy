@@ -32,4 +32,22 @@ const studentStartFunction = migration.match(/create or replace function public\
 assert.ok(studentStartFunction);
 assert.doesNotMatch(studentStartFunction, /answer_key|answers'\s*,\s*k\./i, "La clave no debe regresar al navegador al iniciar.");
 
-console.log("Exámenes virtuales: validación de claves e invariantes de seguridad aprobadas.");
+const independentMigration = readFileSync(new URL("../supabase/migrations/20261213010000_independent_virtual_exams.sql", import.meta.url), "utf8");
+assert.match(independentMigration, /alter table public\.virtual_exams alter column course_id drop not null/);
+assert.match(independentMigration, /create or replace function public\.create_independent_virtual_exam/);
+assert.match(independentMigration, /values\(null,auth\.uid\(\)/);
+assert.match(independentMigration, /create or replace function public\.update_independent_virtual_exam/);
+assert.match(independentMigration, /create or replace function public\.delete_virtual_exam/);
+assert.match(independentMigration, /create or replace function public\.set_independent_virtual_exam_assignments/);
+assert.match(independentMigration, /e\.course_id is null and public\.is_virtual_exam_assigned/);
+assert.match(independentMigration, /published_at timestamptz/);
+assert.match(independentMigration, /p\.role='student'/);
+assert.match(source, /create_independent_virtual_exam/);
+assert.match(source, /\.is\("course_id",null\)/);
+assert.match(source, /Seleccionar todos los estudiantes autorizados/);
+assert.match(source, /set_independent_virtual_exam_assignments/);
+assert.doesNotMatch(source.slice(source.indexOf('id="virtual-exam-create-form"'), source.indexOf('</form>')), /name="course_id"/);
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+assert.doesNotMatch(html, /Cursos con evaluaciones|teacher-exam-course-list/);
+
+console.log("Exámenes virtuales: claves, RLS y flujo independiente de cursos validados.");

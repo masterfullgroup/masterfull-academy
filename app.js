@@ -819,7 +819,7 @@ function bindStaticEvents() {
   $("#login-form").addEventListener("submit", loginUser);
   $("#profile-form").addEventListener("submit", saveProfile);
   $("#new-course-btn").addEventListener("click", () => openCourseModal());
-  $("#teacher-head-new-course").addEventListener("click", () => openCourseModal());
+  $("#teacher-head-new-course").addEventListener("click", () => $("#teacher-exams").classList.contains("active") ? virtualOpenCreateExam() : openCourseModal());
   $("#course-search").addEventListener("input", renderTeacherCourseList);
   $("#course-quick-toggle").addEventListener("click", () => {
     const directory = $("#teacher-course-directory");
@@ -2062,9 +2062,11 @@ function bindAdminTeacherActions() {
 function renderTeacher() {
   show("teacher-view");
   const studentsTabActive = $("#teacher-students").classList.contains("active");
-  $("#teacher-welcome").textContent = studentsTabActive ? "Alumnos" : "Tablero";
-  $("#teacher-view .teacher-page-head .eyebrow").textContent = studentsTabActive ? "GESTIÓN DE ALUMNOS" : "CURSOS";
-  $("#teacher-view .teacher-page-head p").textContent = studentsTabActive ? "Configura la navegación de cada alumno." : "Mis cursos";
+  const examsTabActive = $("#teacher-exams").classList.contains("active");
+  $("#teacher-welcome").textContent = examsTabActive ? "Exámenes" : studentsTabActive ? "Alumnos" : "Tablero";
+  $("#teacher-view .teacher-page-head .eyebrow").textContent = examsTabActive ? "EVALUACIONES" : studentsTabActive ? "GESTIÓN DE ALUMNOS" : "CURSOS";
+  $("#teacher-view .teacher-page-head p").textContent = examsTabActive ? "Crea y administra tus exámenes." : studentsTabActive ? "Configura la navegación de cada alumno." : "Mis cursos";
+  $("#teacher-head-new-course").textContent = examsTabActive ? "Crear examen" : "+ Curso";
   $("#teacher-head-new-course").classList.toggle("hidden", studentsTabActive);
   const courses = getTeacherCourses();
   const exams = getTeacherExams();
@@ -2178,8 +2180,8 @@ function getCalendarEvents(role) {
     }).filter(Boolean)));
   const virtualExams = (role === "teacher" ? virtualTeacherExams : virtualStudentExams) || [];
   const virtualEvents = virtualExams.flatMap(exam => [
-    exam.opens_at ? { date:new Date(exam.opens_at), title:`Apertura: ${exam.title}`, course:virtualExamCourseName(exam.course_id), type:"Examen virtual", rawType:"virtual-exam" } : null,
-    exam.closes_at ? { date:new Date(exam.closes_at), title:`Cierre: ${exam.title}`, course:virtualExamCourseName(exam.course_id), type:"Examen virtual", rawType:"virtual-exam" } : null
+    exam.opens_at ? { date:new Date(exam.opens_at), title:`Apertura: ${exam.title}`, course:"", type:"Examen virtual", rawType:"virtual-exam" } : null,
+    exam.closes_at ? { date:new Date(exam.closes_at), title:`Cierre: ${exam.title}`, course:"", type:"Examen virtual", rawType:"virtual-exam" } : null
   ].filter(event => event && !Number.isNaN(event.date.getTime())).map(event => ({ ...event, dateKey:calendarKey(event.date) })));
   return [...courseEvents,...virtualEvents].sort((left, right) => left.date - right.date);
 }
@@ -2304,11 +2306,12 @@ function renderTeacherExamWorkspace(courses, exams) {
   const courseDirectory = $("#teacher-course-directory");
   const workspace = $("#teacher-course-workspace");
   const activeCourse = coursesById.get(activeTeacherCourseId);
+  if (!directory && !activeCourse) return;
   $("#teacher-view").classList.toggle("course-open", Boolean(activeCourse));
   document.body.classList.toggle("teacher-course-open", Boolean(activeCourse));
   if (!activeCourse) {
     activeTeacherCourseId = null;
-    directory.classList.remove("hidden");
+    directory?.classList.remove("hidden");
     courseDirectory.classList.remove("hidden");
     workspace.classList.add("hidden");
     $("#teacher-exam-course-list").innerHTML = coursesById.size
@@ -2316,7 +2319,7 @@ function renderTeacherExamWorkspace(courses, exams) {
       : emptyCard("Todavía no hay cursos. Crea uno para agregar evaluaciones.");
     return;
   }
-  directory.classList.add("hidden");
+  directory?.classList.add("hidden");
   courseDirectory.classList.add("hidden");
   workspace.classList.remove("hidden");
   workspace.innerHTML = renderTeacherCourseWorkspace(activeCourse, exams.filter(exam => exam.courseId === activeCourse.id));
