@@ -18,6 +18,7 @@ let virtualSaveQueued = false;
 let virtualFocusIgnoreUntil = 0;
 let virtualPdf = null;
 let virtualPdfScale = 1;
+let virtualPdfRenderVersion = 0;
 let virtualPdfObserver = null;
 let virtualExamFinishBusy = false;
 let virtualScreenWakeLock = null;
@@ -530,7 +531,7 @@ async function virtualOpenStudentExam(exam,attempt,state){
 
 function virtualRenderAnswerSheet(){
   const host=document.querySelector("#virtual-exam-answer-list");const {exam}=activeVirtualExam;const letters=VIRTUAL_EXAM_OPTIONS.slice(0,exam.option_count).split("");
-  host.innerHTML=Array.from({length:exam.question_count},(_,index)=>{const q=index+1;const value=virtualAnswerMap[q];return `<div class="virtual-answer-row ${value!==undefined?"answered":""} ${virtualMarkedQuestions.has(q)?"marked":""}" data-question="${q}" data-pending="${value===undefined}"><span class="virtual-answer-number">${String(q).padStart(2,"0")}</span><div class="virtual-answer-options" role="group" aria-label="Pregunta ${q}">${letters.map((letter,option)=>`<button type="button" class="virtual-option ${value===option?"selected":""}" data-question="${q}" data-option="${option}" aria-pressed="${value===option}" aria-label="Pregunta ${q}, alternativa ${letter}">${letter}</button>`).join("")}</div><button type="button" class="virtual-review-toggle ${virtualMarkedQuestions.has(q)?"active":""}" data-review-question="${q}" aria-pressed="${virtualMarkedQuestions.has(q)}" aria-label="${virtualMarkedQuestions.has(q)?"Quitar marca":"Marcar"} pregunta ${q}">⚑</button></div>`;}).join("");
+  host.innerHTML=Array.from({length:exam.question_count},(_,index)=>{const q=index+1;const value=virtualAnswerMap[q],marked=virtualMarkedQuestions.has(q);return `<div class="virtual-answer-row ${value!==undefined?"answered":""} ${marked?"marked":""}" data-question="${q}" data-pending="${value===undefined}"><span class="virtual-answer-number">${String(q).padStart(2,"0")}</span><div class="virtual-answer-options" role="group" aria-label="Pregunta ${q}">${letters.map((letter,option)=>`<button type="button" class="virtual-option ${value===option?"selected":""}" data-question="${q}" data-option="${option}" aria-pressed="${value===option}" aria-label="Pregunta ${q}, alternativa ${letter}">${letter}</button>`).join("")}</div><button type="button" class="virtual-review-toggle ${marked?"active":""}" data-review-question="${q}" aria-pressed="${marked}" aria-label="${marked?"Quitar marca para revisar":"Marcar para revisar"} pregunta ${q}" title="${marked?"Quitar marca de revisión":"Marcar pregunta para revisar después"}">⚑</button></div>`;}).join("");
 }
 
 function virtualAnswerClick(event){
@@ -600,7 +601,14 @@ async function virtualFinishStudentExam(status,reason,silent=false){
 }
 
 function virtualBindPdfToolbar(){
-  document.querySelectorAll("[data-pdf-action]").forEach(button=>button.onclick=()=>{const action=button.dataset.pdfAction;const current=Number(document.querySelector("#virtual-pdf-page").value)||1;if(action==="prev")virtualGoToPdfPage(current-1);if(action==="next")virtualGoToPdfPage(current+1);if(action==="zoom-in"){virtualPdfScale=Math.min(2.5,virtualPdfScale+.15);virtualRenderPdfPages();}if(action==="zoom-out"){virtualPdfScale=Math.max(.5,virtualPdfScale-.15);virtualRenderPdfPages();}if(action==="fit"){virtualPdfScale=1;virtualRenderPdfPages(true);}});
+  document.querySelectorAll("[data-pdf-action]").forEach(button=>button.onclick=()=>{
+    const action=button.dataset.pdfAction,current=Number(document.querySelector("#virtual-pdf-page").value)||1;
+    if(action==="prev")virtualGoToPdfPage(current-1);
+    if(action==="next")virtualGoToPdfPage(current+1);
+    if(action==="zoom-in"){virtualPdfScale=Math.min(2.5,Math.round((virtualPdfScale+.15)*100)/100);void virtualRenderPdfPages(false,current);}
+    if(action==="zoom-out"){virtualPdfScale=Math.max(.5,Math.round((virtualPdfScale-.15)*100)/100);void virtualRenderPdfPages(false,current);}
+    if(action==="fit"){virtualPdfScale=1;void virtualRenderPdfPages(true,current);}
+  });
   document.querySelector("#virtual-pdf-page").onchange=event=>virtualGoToPdfPage(Number(event.target.value));
   document.querySelector("#virtual-pdf-download").onclick=()=>{if(activeVirtualExam?.exam.allow_download_during)virtualDownloadExamPdf(activeVirtualExam.exam.id,"during");};
 }
@@ -612,17 +620,21 @@ async function virtualRenderPdf(url){
   await virtualRenderPdfPages(true);virtualSetStatus("#virtual-exam-save-status","Todas las respuestas guardadas","saved");
 }
 
-async function virtualRenderPdfPages(fit=false){
-  if(!virtualPdf)return;const host=document.querySelector("#virtual-pdf-pages");host.innerHTML="";virtualPdfObserver?.disconnect();
-  const scroll=document.querySelector("#virtual-pdf-scroll");const available=Math.max(300,scroll.clientWidth-24);
+async function virtualRenderPdfPages(fit=false,preservePage=null){
+  if(!virtualPdf)return;const renderVersion=++virtualPdfRenderVersion,host=document.querySelector("#virtual-pdf-pages"),scroll=document.querySelector("#virtual-pdf-scroll"),pageInput=document.querySelector("#virtual-pdf-page");
+  const scrollTop=scroll.scrollTop,scrollLeft=scroll.scrollLeft,currentPage=preservePage===null?(Number(pageInput.value)||1):preservePage;
+  host.innerHTML="";virtualPdfObserver?.disconnect();
+  const available=Math.max(300,scroll.clientWidth-24);
   for(let pageNumber=1;pageNumber<=virtualPdf.numPages;pageNumber++){
-    const page=await virtualPdf.getPage(pageNumber);const base=page.getViewport({scale:1});const scale=fit?available/base.width:Math.min(2.5,Math.max(.5,(available/base.width)*virtualPdfScale));const viewport=page.getViewport({scale});
-    const wrapper=document.createElement("article");wrapper.className="virtual-pdf-page";wrapper.dataset.page=pageNumber;wrapper.style.aspectRatio=`${viewport.width}/${viewport.height}`;wrapper.innerHTML=`<span> Página ${pageNumber}</span>`;host.append(wrapper);
+    const page=await virtualPdf.getPage(pageNumber);if(renderVersion!==virtualPdfRenderVersion)return;const base=page.getViewport({scale:1});const scale=fit?available/base.width:Math.min(2.5,Math.max(.5,(available/base.width)*virtualPdfScale));const viewport=page.getViewport({scale});
+    const wrapper=document.createElement("article");wrapper.className="virtual-pdf-page";wrapper.dataset.page=pageNumber;wrapper.style.width=`${viewport.width.toFixed(2)}px`;wrapper.style.maxWidth="none";wrapper.style.marginInline=virtualPdfScale<1?"auto":"0";wrapper.style.aspectRatio=`${viewport.width}/${viewport.height}`;wrapper.innerHTML=`<span> Página ${pageNumber}</span>`;host.append(wrapper);
     wrapper.dataset.width=viewport.width;wrapper.dataset.height=viewport.height;wrapper.dataset.scale=scale;
   }
+  if(renderVersion!==virtualPdfRenderVersion)return;
   virtualPdfScale=fit?1:virtualPdfScale;
   virtualPdfObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting&&!entry.target.dataset.rendered)virtualDrawPdfPage(entry.target);}),{root:scroll,rootMargin:"900px 0px"});
   host.querySelectorAll(".virtual-pdf-page").forEach(page=>virtualPdfObserver.observe(page));
+  pageInput.value=Math.max(1,Math.min(virtualPdf.numPages,currentPage));scroll.scrollTop=scrollTop;scroll.scrollLeft=scrollLeft;
   scroll.onscroll=()=>{const pages=[...host.querySelectorAll(".virtual-pdf-page")];const visible=pages.find(p=>p.getBoundingClientRect().bottom>scroll.getBoundingClientRect().top);if(visible)document.querySelector("#virtual-pdf-page").value=visible.dataset.page;};
 }
 
