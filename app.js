@@ -272,7 +272,7 @@ function show(id) {
   if (id !== "teacher-view") document.body.classList.remove("teacher-course-open");
   if (id !== "student-view") document.body.classList.remove("student-course-open");
   document.body.classList.toggle("lesson-mode", id === "lesson-view");
-  document.body.classList.toggle("exam-in-progress", id === "exam-view");
+  document.body.classList.toggle("exam-in-progress", ["exam-view", "virtual-exam-view"].includes(id));
   document.body.classList.remove("student-game-mode");
   document.body.classList.toggle("result-game-mode", id === "result-view");
   document.body.classList.toggle("auth-game-mode", id === "auth-view");
@@ -466,6 +466,7 @@ function menuIcon(name) {
     muted: `<path d="M11 5 6.5 8.5H3v7h3.5L11 19z"/><path d="m16 10 5 5m0-5-5 5"/>`,
     courses: `<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8"/>`,
     grades: `<path d="M5 4h14v16H5z"/><path d="m8 13 2 2 5-6M8 7h4"/>`,
+    quiz: `<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/><path d="m10 5 1.2 1.2L14 4"/>`,
     calendar: `<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 13h3M13 13h3M8 17h3"/>`,
     students: `<circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 4.5a3 3 0 0 1 0 5.8M18.5 20a5.5 5.5 0 0 0-3.6-5.15"/>`,
     profile: `<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>`,
@@ -749,12 +750,14 @@ function renderApp() {
   const activeTeacherTab = $("#teacher-view .tab-content.active")?.id || "teacher-home";
   const teacherNavigation = isTeacher ? `<nav class="shell-teacher-nav" aria-label="Secciones del profesor">
     <button class="shell-nav-item ${["teacher-home", "teacher-courses"].includes(activeTeacherTab) ? "active" : ""}" data-teacher-tab="teacher-courses" type="button">${menuIcon("courses")}<span>Cursos</span></button>
+    <button class="shell-nav-item ${activeTeacherTab === "teacher-exams" ? "active" : ""}" data-teacher-tab="teacher-exams" type="button">${menuIcon("quiz")}<span>Exámenes</span></button>
     <button class="shell-nav-item ${activeTeacherTab === "teacher-students" ? "active" : ""}" data-teacher-tab="teacher-students" type="button">${menuIcon("students")}<span>Alumnos</span></button>
     <button class="shell-nav-item ${activeTeacherTab === "teacher-calendar" ? "active" : ""}" data-teacher-tab="teacher-calendar" type="button">${menuIcon("calendar")}<span>Calendario</span></button>
   </nav>` : "";
   const accountLabel = isAdmin ? "Administrador" : isTeacher ? "Profesor" : "Alumno";
   const studentNavigation = currentUser?.role === "student" ? `<nav class="shell-student-nav" aria-label="Secciones del alumno">
     ${currentStudentNavigation.courses ? `<button class="shell-nav-item ${activeStudentTab === "student-courses" ? "active" : ""}" data-student-tab="student-courses" type="button">${menuIcon("courses")}<span>Mis cursos</span></button>` : ""}
+    <button class="shell-nav-item ${activeStudentTab === "student-exams" ? "active" : ""}" data-student-tab="student-exams" type="button">${menuIcon("quiz")}<span>Exámenes</span></button>
     ${currentStudentNavigation.calendar ? `<button class="shell-nav-item ${activeStudentTab === "student-calendar" ? "active" : ""}" data-student-tab="student-calendar" type="button">${menuIcon("calendar")}<span>Calendario</span></button>` : ""}
     ${currentStudentNavigation.grades ? `<button class="shell-nav-item ${activeStudentTab === "student-grades" ? "active" : ""}" data-student-tab="student-grades" type="button">${menuIcon("grades")}<span>Calificaciones</span></button>` : ""}
   </nav>` : "";
@@ -2070,6 +2073,7 @@ function renderTeacher() {
   renderTeacherOverview();
   renderTeacherCourseList(false);
   renderTeacherExamWorkspace(courses, exams);
+  renderVirtualExamTeacherPage();
   renderCalendar("teacher");
   fillTeacherFilters();
   renderTeacherGrades(filteredTeacherResults());
@@ -2165,13 +2169,19 @@ function calendarEventType(activity) {
 }
 function getCalendarEvents(role) {
   const courses = role === "teacher" ? getTeacherCourses() : publishedCourses;
-  return courses.flatMap(course => normalizeModules(course.modules).flatMap(module => module.activities
+  const courseEvents = courses.flatMap(course => normalizeModules(course.modules).flatMap(module => module.activities
     .filter(activity => activity.dueAt && (role === "teacher" || activity.published !== false))
     .map(activity => {
       const date = new Date(activity.dueAt);
       if (Number.isNaN(date.getTime())) return null;
       return { date, dateKey: calendarKey(date), title: activity.title, course: course.name, module: module.title, type: calendarEventType(activity), rawType: activity.type };
-    }).filter(Boolean))).sort((left, right) => left.date - right.date);
+    }).filter(Boolean)));
+  const virtualExams = (role === "teacher" ? virtualTeacherExams : virtualStudentExams) || [];
+  const virtualEvents = virtualExams.flatMap(exam => [
+    exam.opens_at ? { date:new Date(exam.opens_at), title:`Apertura: ${exam.title}`, course:virtualExamCourseName(exam.course_id), type:"Examen virtual", rawType:"virtual-exam" } : null,
+    exam.closes_at ? { date:new Date(exam.closes_at), title:`Cierre: ${exam.title}`, course:virtualExamCourseName(exam.course_id), type:"Examen virtual", rawType:"virtual-exam" } : null
+  ].filter(event => event && !Number.isNaN(event.date.getTime())).map(event => ({ ...event, dateKey:calendarKey(event.date) })));
+  return [...courseEvents,...virtualEvents].sort((left, right) => left.date - right.date);
 }
 function renderCalendar(role) {
   const target = $(`#${role}-calendar-panel`);
@@ -2914,6 +2924,7 @@ function renderStudent() {
   const summaries = courses.map(courseStudentSummary);
   $("#student-stats").innerHTML = "";
   renderStudentOverview(courses, summaries);
+  renderVirtualExamStudentPage();
   renderCalendar("student");
   const activeStudentCourse = courses.find(course => course.id === activeStudentCourseId);
   if (activeStudentCourseId && !activeStudentCourse) activeStudentCourseId = null;

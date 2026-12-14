@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Plataforma de cursos y exámenes para profesores y alumnos.">
   <title>Masterfull Academy | Cursos y exámenes</title>
-  <link rel="stylesheet" href="styles.css?v=20260911-02">
+  <link rel="stylesheet" href="styles.css?v=20260911-02&virtual=20261213-01">
 </head>
 <body class="session-loading">
   <header class="topbar">
@@ -154,6 +154,7 @@
           </div>
           <div id="teacher-students" class="tab-content" aria-live="polite"></div>
           <div id="teacher-exams" class="tab-content">
+            <section id="virtual-exams-panel" class="virtual-exams-panel" aria-live="polite"></section>
             <div id="teacher-exam-directory">
               <div class="teacher-section-title"><div><span class="eyebrow">EVALUACIONES</span><h3>Cursos con evaluaciones</h3><p>Consulta y administra las evaluaciones creadas desde los módulos.</p></div></div>
               <div id="teacher-exam-course-list" class="exam-course-directory" aria-live="polite"></div>
@@ -178,6 +179,7 @@
       </div>
       <div id="student-stats" class="stats"></div>
       <div id="student-courses" class="tab-content active"><div id="student-overview" class="student-dashboard-overview" aria-live="polite"></div><div id="student-course-list"></div><div id="student-course-workspace" class="hidden" aria-live="polite"></div></div>
+      <div id="student-exams" class="tab-content"><section id="student-virtual-exams" class="virtual-exams-panel" aria-live="polite"></section></div>
       <div id="student-grades" class="tab-content">
         <div class="table-wrap"><table><thead><tr><th>Curso</th><th>Examen</th><th>Intento</th><th>Nota</th><th>Aciertos</th><th>Fecha</th><th>Revisión</th></tr></thead><tbody id="student-grades-body"></tbody></table></div>
       </div>
@@ -229,6 +231,24 @@
         </div>
         <p id="result-encouragement" class="encouragement"></p>
         <div id="result-review"></div>
+      </div>
+    </section>
+
+    <section id="virtual-exam-view" class="view virtual-exam-view" aria-label="Examen en curso">
+      <header class="virtual-exam-topbar">
+        <div class="virtual-exam-topbar-title"><span class="eyebrow">EVALUACIÓN EN CURSO</span><strong id="virtual-exam-title"></strong></div>
+        <div class="virtual-exam-topbar-progress"><span id="virtual-exam-answered">0 de 0 respondidas</span><span class="virtual-exam-progress-track"><i id="virtual-exam-progress-bar"></i></span></div>
+        <div class="virtual-exam-clock"><small>TIEMPO RESTANTE</small><strong id="virtual-exam-clock">--:--</strong></div>
+        <span id="virtual-exam-save-status" class="virtual-exam-save-status" role="status" aria-live="polite">Iniciando…</span>
+        <button id="virtual-exam-submit" class="btn primary" type="button">Finalizar examen</button>
+      </header>
+      <div class="virtual-exam-workspace">
+        <section class="virtual-exam-pdf-panel" aria-label="Documento del examen">
+          <div class="virtual-exam-pdf-toolbar"><button type="button" data-pdf-action="prev" aria-label="Página anterior">‹</button><span><input id="virtual-pdf-page" type="number" min="1" value="1" aria-label="Número de página"><span id="virtual-pdf-page-count">/ —</span></span><button type="button" data-pdf-action="next" aria-label="Página siguiente">›</button><button type="button" data-pdf-action="zoom-out" aria-label="Reducir">−</button><button type="button" data-pdf-action="zoom-in" aria-label="Ampliar">+</button><button type="button" data-pdf-action="fit" aria-label="Ajustar al ancho">Ajustar</button><button id="virtual-pdf-download" type="button" aria-label="Descargar PDF">Descargar</button></div>
+          <div id="virtual-pdf-scroll" class="virtual-pdf-scroll"><div id="virtual-pdf-pages" class="virtual-pdf-pages"><p class="virtual-exam-loading">Cargando documento…</p></div></div>
+        </section>
+        <div id="virtual-exam-splitter" class="virtual-exam-splitter" role="separator" aria-label="Ajustar paneles" aria-orientation="vertical" tabindex="0"></div>
+        <section class="virtual-exam-answer-panel" aria-label="Ficha de respuestas"><header><div><span class="eyebrow">RESPUESTAS</span><h2>Ficha digital</h2></div><button id="virtual-exam-pending" class="btn secondary" type="button">Ir a pendiente</button></header><div id="virtual-exam-answer-list" class="virtual-exam-answer-list"></div></section>
       </div>
     </section>
   </main>
@@ -479,6 +499,7 @@
   <footer>Masterfull Academy · Plataforma educativa digital.</footer>
   <script src="config.js?v=20260831-01"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20260831-01&cache=20260905-01"></script>
+  <script src="virtual-exams.js?v=20261213-01"></script>
+  <script src="app.js?v=20260831-01&cache=20260905-01&virtual=20261213-01"></script>
 </body>
 </html>

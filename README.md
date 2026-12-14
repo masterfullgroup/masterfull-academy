@@ -68,6 +68,18 @@ http://localhost:5500/
 8. En **Authentication > Providers > Email**, activa el registro por correo.
 9. Decide si exigirás confirmación de correo. Si está activa, el alumno verá que debe revisar su correo.
 
+### Exámenes virtuales con PDF
+
+La migración `supabase/migrations/20261213000000_virtual_exams.sql` agrega las evaluaciones PDF, asignaciones, intentos, respuestas, incidencias, calificación en PostgreSQL y el bucket privado `virtual-exam-pdfs`. En este repositorio, el workflow `supabase-migrations.yml` aplica migraciones nuevas al subirlas a `main`; requiere que existan los secretos `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_ID` en GitHub Actions. Revisa el resultado del workflow después de publicar.
+
+El profesor crea el examen desde **Exámenes**, carga el PDF, confirma la clave y asigna alumnos matriculados en el curso. La clave no se entrega al navegador durante la evaluación; el servidor calcula la nota al cerrar el intento. El alumno abre su lista de **Exámenes**, rinde la evaluación y las respuestas se sincronizan automáticamente.
+
+El visor PDF.js, la importación OCR Tesseract.js y la exportación XLSX se cargan desde jsDelivr cuando se necesitan; se requiere conexión a Internet para esas bibliotecas. Si la clave no se reconoce con seguridad, el profesor debe corregirla manualmente.
+
+La supervisión usa eventos que el navegador expone, como cambio de visibilidad, pérdida de foco y salida de pantalla completa. No detecta todas las aplicaciones, ventanas o formas de asistencia externas y no impide copiar un PDF a partir de un visor o una URL autorizada. Las descargas se habilitan en la interfaz según la política del examen, pero un navegador no puede garantizar que un documento ya entregado no se copie.
+
+La migración se prepara en el repositorio; la aplicación en producción depende de que el workflow de GitHub Actions tenga sus secretos configurados y finalice correctamente. No se debe asumir que Supabase fue actualizado hasta confirmar ese resultado.
+
 ## Convertir una cuenta en profesor
 
 El registro público crea solamente alumnos. Para crear un profesor:
