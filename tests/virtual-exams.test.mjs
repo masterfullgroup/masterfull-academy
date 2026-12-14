@@ -78,5 +78,12 @@ assert.match(source, /data-step-panel="6"/);
 assert.match(source, /virtualLooseKeyArray/);
 assert.equal((source.match(/function virtualRenderAssignees\(/g) || []).length, 1, "El selector de participantes debe tener una única implementación activa.");
 assert.ok(source.indexOf('sb.rpc("save_independent_virtual_exam_draft"') < source.indexOf('sb.storage.from(VIRTUAL_EXAM_BUCKET).upload(virtualExamDraftPdfPath'), "El registro del examen debe existir antes de subir el PDF sujeto a RLS.");
+assert.match(source, /upsert:Boolean\(virtualExamEditingId\)/, "Los PDF nuevos deben insertarse sin activar upsert.");
+const pdfPolicyMigration = readFileSync(new URL("../supabase/migrations/20261213030000_virtual_exam_pdf_draft_access.sql", import.meta.url), "utf8");
+assert.match(pdfPolicyMigration, /drop policy if exists virtual_exam_pdf_read_authorized on storage\.objects/);
+assert.match(pdfPolicyMigration, /e\.teacher_id = auth\.uid\(\) and public\.is_teacher\(\)/);
+assert.match(pdfPolicyMigration, /e\.published[\s\S]*?a\.student_id = auth\.uid\(\)/);
+assert.match(pdfPolicyMigration, /e\.allow_download_before/);
+assert.match(pdfPolicyMigration, /e\.allow_download_after/);
 
 console.log("Exámenes virtuales: claves, RLS y flujo independiente de cursos validados.");

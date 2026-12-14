@@ -341,7 +341,7 @@ async function virtualSaveExam(publish){
     const parsedAnswers=key.error?virtualLooseKeyArray(page.querySelector("#virtual-answer-key").value,qCount,oCount):key.answers;
     const {data,error}=await sb.rpc("save_independent_virtual_exam_draft",{target_exam_id:virtualExamEditingId||null,exam_changes:settings,pdf_path:virtualExamDraftPdfPath||null,assigned_students:studentIds,answer_key:parsedAnswers,verify_for_publish:Boolean(publish)});if(error)throw error;
     const examId=data;
-    if(file){virtualSetStatus(page.querySelector("#virtual-exam-upload-status"),"Subiendo el PDF…","loading");const {error:uploadError}=await sb.storage.from(VIRTUAL_EXAM_BUCKET).upload(virtualExamDraftPdfPath,file,{contentType:"application/pdf",upsert:true});if(uploadError)throw uploadError;}
+    if(file){virtualSetStatus(page.querySelector("#virtual-exam-upload-status"),"Subiendo el PDF…","loading");const {error:uploadError}=await sb.storage.from(VIRTUAL_EXAM_BUCKET).upload(virtualExamDraftPdfPath,file,{contentType:"application/pdf",upsert:Boolean(virtualExamEditingId)});if(uploadError)throw uploadError;}
     if(publish){const {error:publishError}=await sb.rpc("publish_virtual_exam",{target_exam_id:examId});if(publishError)throw publishError;}
     virtualSetStatus("#virtual-exam-list-status",publish?"Examen publicado y asignado correctamente.":"Borrador guardado correctamente.","success");virtualExamEditingId="";virtualExamTeacherPage="list";virtualShowExamList();await virtualLoadTeacherExams();
   }catch(error){console.error("Guardar examen virtual:",error);virtualSetStatus(status,`No se pudo ${publish?"publicar":"guardar"} el examen. ${translateError(error)}`,"error");}
