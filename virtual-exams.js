@@ -20,6 +20,11 @@ let virtualPdf = null;
 let virtualPdfScale = 1;
 let virtualPdfObserver = null;
 let virtualExamFinishBusy = false;
+let virtualScreenWakeLock = null;
+let virtualWakeLockRetryTimer = null;
+let virtualWakeLockRequestPromise = null;
+let virtualWakeLockRecoveryAttempts = 0;
+let virtualWakeLockGeneration = 0;
 let virtualPdfSignedUrl = "";
 let virtualExamEditingId = "";
 let virtualExamCurrentStep = 1;
@@ -34,6 +39,49 @@ function virtualSetStatus(target, message, state = "") {
   if (!node) return;
   node.textContent = message;
   node.dataset.state = state;
+}
+
+function virtualWakeLockSupported(){return Boolean(navigator.wakeLock&&typeof navigator.wakeLock.request==="function");}
+
+async function virtualRequestScreenWakeLock(){
+  if(document.visibilityState!=="visible"||!virtualWakeLockSupported())return false;
+  if(virtualScreenWakeLock&&!virtualScreenWakeLock.released)return true;
+  if(virtualWakeLockRequestPromise)return virtualWakeLockRequestPromise;
+  const requestAttemptId=activeVirtualExam?.attempt?.attempt_id||null;
+  const requestGeneration=virtualWakeLockGeneration;
+  virtualWakeLockRequestPromise=(async()=>{
+    try{
+      const lock=await navigator.wakeLock.request("screen");
+      if(requestGeneration!==virtualWakeLockGeneration||(requestAttemptId&&(!activeVirtualExam||activeVirtualExam.attempt.attempt_id!==requestAttemptId||virtualExamFinishBusy))){await lock.release();return false;}
+      virtualScreenWakeLock=lock;
+      lock.addEventListener("release",()=>{
+        if(virtualScreenWakeLock!==lock)return;
+        virtualScreenWakeLock=null;
+        if(activeVirtualExam&&!virtualExamFinishBusy&&document.visibilityState==="visible"&&virtualWakeLockRecoveryAttempts<1){
+          virtualWakeLockRecoveryAttempts++;
+          clearTimeout(virtualWakeLockRetryTimer);
+          virtualWakeLockRetryTimer=setTimeout(()=>{if(activeVirtualExam&&!virtualExamFinishBusy)void virtualRequestScreenWakeLock();},500);
+        }
+      },{once:true});
+      return true;
+    }catch(error){console.warn("No se pudo activar Screen Wake Lock:",error);return false;}
+  })();
+  try{return await virtualWakeLockRequestPromise;}finally{virtualWakeLockRequestPromise=null;}
+}
+
+async function virtualPrepareScreenWakeLock(){
+  virtualWakeLockRecoveryAttempts=0;
+  if(await virtualRequestScreenWakeLock())return true;
+  const warning=virtualWakeLockSupported()
+    ?"El navegador rechazó mantener la pantalla encendida. La pantalla podría apagarse durante el examen. ¿Deseas continuar de todos modos?"
+    :"Este navegador no admite mantener la pantalla encendida durante el examen. La pantalla podría apagarse. ¿Deseas continuar de todos modos?";
+  return confirm(warning);
+}
+
+async function virtualReleaseScreenWakeLock(){
+  virtualWakeLockGeneration++;clearTimeout(virtualWakeLockRetryTimer);virtualWakeLockRetryTimer=null;virtualWakeLockRecoveryAttempts=0;
+  const lock=virtualScreenWakeLock;virtualScreenWakeLock=null;
+  if(lock&&!lock.released){try{await lock.release();}catch(error){console.warn("No se pudo liberar Screen Wake Lock:",error);}}
 }
 
 function virtualExamOperationError(error) {
@@ -441,7 +489,9 @@ async function virtualStartStudentExam(examId){
   let state;try{state=JSON.parse(sessionStorage.getItem(sessionStorageKey)||"null");}catch{}
   const sessionToken=state?.sessionToken||crypto.randomUUID();
   if(!confirm(`Antes de iniciar: mantén abierta esta página y no cambies de pestaña. El navegador puede registrar cambios de visibilidad o foco, pero no detecta todas las aplicaciones externas. ¿Aceptas las normas y deseas iniciar “${exam.title}”?`)){return;}
-  if(!state&&exam.require_fullscreen){try{await document.documentElement.requestFullscreen();}catch{alert("Este examen requiere pantalla completa. Permite el modo de pantalla completa para continuar.");return;}}
+  let enteredFullscreenForExam=false;
+  if(!state&&exam.require_fullscreen){try{await document.documentElement.requestFullscreen();enteredFullscreenForExam=true;}catch{alert("Este examen requiere pantalla completa. Permite el modo de pantalla completa para continuar.");return;}}
+  if(!await virtualPrepareScreenWakeLock()){if(enteredFullscreenForExam&&document.fullscreenElement)await document.exitFullscreen().catch(()=>{});return;}
   try{
     const {data,error}=await sb.rpc("start_virtual_exam",{target_exam_id:examId,target_session_token:sessionToken});if(error)throw error;
     if(data?.error==="concurrent_session")throw new Error("Este examen ya está abierto en otra sesión.");
@@ -449,11 +499,12 @@ async function virtualStartStudentExam(examId){
     state={sessionToken,attemptId:data.attempt_id};sessionStorage.setItem(sessionStorageKey,JSON.stringify(state));
     virtualServerOffset=Date.parse(data.server_now)-Date.now();
     await virtualOpenStudentExam(exam,data,state);
-  }catch(error){alert(translateError(error));await renderVirtualExamStudentPage();}
+  }catch(error){if(!activeVirtualExam)await virtualReleaseScreenWakeLock();alert(translateError(error));await renderVirtualExamStudentPage();}
 }
 
 async function virtualOpenStudentExam(exam,attempt,state){
   activeVirtualExam={exam:{...exam,pdf_path:attempt.pdf_path,allow_download_during:attempt.allow_download_during,require_fullscreen:attempt.require_fullscreen,end_on_tab_change:attempt.end_on_tab_change,end_on_focus_loss:attempt.end_on_focus_loss,end_on_fullscreen_exit:attempt.end_on_fullscreen_exit},attempt,state};virtualExamFinishBusy=false;virtualAnswerMap={};virtualMarkedQuestions=new Set();
+  void virtualRequestScreenWakeLock();
   const {data:responses,error}=await sb.from("virtual_exam_responses").select("question_number,selected_option,marked_for_review").eq("attempt_id",attempt.attempt_id);
   if(error)throw error;
   (responses||[]).forEach(row=>{if(row.selected_option!==null)virtualAnswerMap[row.question_number]=row.selected_option;if(row.marked_for_review)virtualMarkedQuestions.add(row.question_number);});
@@ -520,7 +571,7 @@ async function virtualTouchAttempt(){
 }
 
 function virtualBindSecurity(attempt){
-  document.onvisibilitychange=()=>{if(document.visibilityState==="hidden"&&activeVirtualExam?.exam.end_on_tab_change)virtualViolation("tab_change","Cambio de pestaña detectado.");};
+  document.onvisibilitychange=()=>{if(document.visibilityState==="visible"&&activeVirtualExam&&!virtualExamFinishBusy){virtualWakeLockRecoveryAttempts=0;void virtualRequestScreenWakeLock();}if(document.visibilityState==="hidden"&&activeVirtualExam?.exam.end_on_tab_change)virtualViolation("tab_change","Cambio de pestaña detectado.");};
   window.onblur=()=>{if(activeVirtualExam?.exam.end_on_focus_loss&&Date.now()>virtualFocusIgnoreUntil)setTimeout(()=>{if(activeVirtualExam&&document.visibilityState==="visible"&&!document.hasFocus()&&Date.now()>virtualFocusIgnoreUntil)virtualViolation("focus_loss","Pérdida de foco detectada.");},800);};
   document.onfullscreenchange=()=>{if(activeVirtualExam?.exam.end_on_fullscreen_exit&&document.fullscreenElement===null)virtualViolation("fullscreen_exit","Se salió del modo de pantalla completa.");};
   window.onpagehide=()=>{if(activeVirtualExam)virtualViolation("page_exit","Se abandonó la página del examen.",true);};
@@ -536,6 +587,7 @@ async function virtualFinishStudentExam(status,reason,silent=false){
   await virtualFlushPending();
   try{
     const {data,error}=await sb.rpc("finish_virtual_exam",{target_attempt_id:activeVirtualExam.attempt.attempt_id,target_status:status,target_reason:reason});if(error)throw error;
+    await virtualReleaseScreenWakeLock();
     localStorage.removeItem(VIRTUAL_EXAM_PENDING_PREFIX+activeVirtualExam.attempt.attempt_id);sessionStorage.removeItem(VIRTUAL_EXAM_SESSION_PREFIX+activeVirtualExam.exam.id);
     let reviewMarkup="";
     if(data.grade!==null&&data.grade!==undefined&&activeVirtualExam.exam.show_answer_key){
