@@ -60,10 +60,10 @@ begin
 end;
 $$;
 
-revoke all on function public.create_independent_virtual_exam(text,text,text,integer,integer,integer,timestamptz,timestamptz,integer,numeric,numeric,numeric,numeric,integer,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,uuid[],smallint[]) from public,anon;
+revoke all on function public.create_independent_virtual_exam(text,text,text,integer,integer,integer,timestamptz,timestamptz,integer,numeric,numeric,numeric,numeric,integer,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,uuid[],smallint[]) from public,anon;
 revoke all on function public.update_independent_virtual_exam(uuid,jsonb,uuid[],smallint[]) from public,anon;
 revoke all on function public.delete_virtual_exam(uuid) from public,anon;
-grant execute on function public.create_independent_virtual_exam(text,text,text,integer,integer,integer,timestamptz,timestamptz,integer,numeric,numeric,numeric,numeric,integer,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,uuid[],smallint[]) to authenticated;
+grant execute on function public.create_independent_virtual_exam(text,text,text,integer,integer,integer,timestamptz,timestamptz,integer,numeric,numeric,numeric,numeric,integer,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,uuid[],smallint[]) to authenticated;
 grant execute on function public.update_independent_virtual_exam(uuid,jsonb,uuid[],smallint[]) to authenticated;
 grant execute on function public.delete_virtual_exam(uuid) to authenticated;
 

@@ -42,6 +42,8 @@ assert.match(independentMigration, /create or replace function public\.set_indep
 assert.match(independentMigration, /e\.course_id is null and public\.is_virtual_exam_assigned/);
 assert.match(independentMigration, /published_at timestamptz/);
 assert.match(independentMigration, /p\.role='student'/);
+const createGrant = independentMigration.match(/grant execute on function public\.create_independent_virtual_exam\(([^)]*)\)/)?.[1] || "";
+assert.equal((createGrant.match(/boolean/g) || []).length, 9, "La firma de permisos debe coincidir con los nueve controles booleanos de creación.");
 assert.match(source, /create_independent_virtual_exam/);
 assert.match(source, /\.is\("course_id",null\)/);
 assert.match(source, /Seleccionar todos los estudiantes autorizados/);
