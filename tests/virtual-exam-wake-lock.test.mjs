@@ -68,7 +68,7 @@ function setup({supported=true,reject=false,confirmResult=true}={}){
   await harness.context.virtualReleaseScreenWakeLock();
   assert.equal(harness.locks[0].released,true,"Al finalizar se debe liberar el Wake Lock.");
   assert.ok(source.indexOf("virtualPrepareScreenWakeLock())")<source.indexOf('sb.rpc("start_virtual_exam"'),"La advertencia y activación deben ocurrir antes de iniciar el intento.");
-  assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/virtual-exams\.js\?v=20261214-02/);
+  assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/virtual-exams\.js\?v=20261214-04/);
 }
 
 console.log("OK: Wake Lock se solicita, recupera, advierte y libera sin marcar fraude");

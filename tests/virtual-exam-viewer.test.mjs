@@ -53,7 +53,7 @@ assert.match(css,/body\.exam-in-progress > main \{[^}]*max-width:none/,"El exame
 assert.match(html,/Marca preguntas para revisarlas después/,"La ficha debe explicar el propósito de la bandera.");
 assert.match(source,/Marcar pregunta para revisar después/,"La bandera debe tener una etiqueta explícita.");
 assert.match(source,/virtualReviewToggle|data-review-question/);
-assert.match(html,/virtual-exams\.js\?v=20261214-02/);
+assert.match(html,/virtual-exams\.js\?v=20261214-04/);
 assert.match(html,/styles\.css\?v=20261214-01/);
 
 console.log("OK: zoom visible, ajuste, posición del PDF y distribución de ancho completo");
