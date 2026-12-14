@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const source = readFileSync(new URL("../virtual-exams.js", import.meta.url), "utf8");
-const context = { window: { addEventListener() {} }, console };
+const context = { window: { addEventListener() {} }, console, esc: value => String(value ?? "") };
 runInNewContext(source, context);
 
 const parsed = context.virtualParseKey("1. A\n2. C\n3. D", 3, 5);
@@ -61,7 +61,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-04/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-05/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -97,5 +97,22 @@ assert.match(source, /virtualExamOperationError\(error\)/, "La interfaz debe mos
 const pdfAmbiguityMigration = readFileSync(new URL("../supabase/migrations/20261213050000_fix_virtual_exam_pdf_path_ambiguity.sql", import.meta.url), "utf8");
 assert.match(pdfAmbiguityMigration, /pdf_path=coalesce\(nullif\(trim\(\$3\)/, "La actualización del borrador debe leer el argumento PDF sin ambigüedad.");
 assert.doesNotMatch(pdfAmbiguityMigration, /trim\(pdf_path\)/, "La función no debe volver a confundir el parámetro con la columna pdf_path.");
+
+const studentListing = context.virtualStudentCard({ id: "exam-1", title: "Prueba de Física", description: "Evaluación", question_count: 20, duration_minutes: 45, grade_scale: 20, allow_download_after: false }, { id: "attempt-1", attempt_number: 1, status: "submitted", publish_results: true, show_answer_key: true, grade: 18, correct_count: 18, incorrect_count: 1, blank_count: 1, completion_reason: "submitted" }, "finished");
+assert.match(studentListing, /18 \/ 20/);
+assert.match(studentListing, /18 correctas/);
+assert.match(studentListing, /data-virtual-review="attempt-1"/);
+assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /aún no publica los resultados/);
+assert.doesNotMatch(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /data-virtual-review/);
+assert.match(context.virtualExamCompletionLabel("tab_change"), /cambio de pestaña/i);
+assert.doesNotMatch(context.virtualExamCompletionLabel("tab_change"), /fraude/i);
+assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /pendiente de cierre/);
+assert.match(source, /setInterval\(\(\)=>\{if\(!document\.hidden/);
+assert.match(source, /show_answer_key/);
+assert.doesNotMatch(source, /virtual-refresh-student/);
+assert.match(source, /role="group" aria-label="Filtrar exámenes"/);
+assert.match(styles, /\.virtual-student-exam-grid\{display:grid;grid-template-columns:repeat\(auto-fill/);
+assert.match(styles, /@media\(max-width:700px\)\{\.virtual-student-heading/);
+assert.match(styles, /#student-view:has\(#student-exams\.active\)>.dashboard-head/);
 
 console.log("Exámenes virtuales: claves, RLS y flujo independiente de cursos validados.");
