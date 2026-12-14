@@ -94,5 +94,8 @@ assert.match(publishDiagnosticsMigration, /La clave de respuestas está incomple
 assert.match(publishDiagnosticsMigration, /El PDF no está guardado en el almacenamiento/);
 assert.match(publishDiagnosticsMigration, /El examen no tiene estudiantes asignados/);
 assert.match(source, /virtualExamOperationError\(error\)/, "La interfaz debe mostrar el motivo que devuelve Supabase.");
+const pdfAmbiguityMigration = readFileSync(new URL("../supabase/migrations/20261213050000_fix_virtual_exam_pdf_path_ambiguity.sql", import.meta.url), "utf8");
+assert.match(pdfAmbiguityMigration, /pdf_path=coalesce\(nullif\(trim\(\$3\)/, "La actualización del borrador debe leer el argumento PDF sin ambigüedad.");
+assert.doesNotMatch(pdfAmbiguityMigration, /trim\(pdf_path\)/, "La función no debe volver a confundir el parámetro con la columna pdf_path.");
 
 console.log("Exámenes virtuales: claves, RLS y flujo independiente de cursos validados.");
