@@ -48,6 +48,17 @@ assert.match(source, /save_independent_virtual_exam_draft/);
 assert.match(source, /\.is\("course_id",null\)/);
 assert.match(source, /Seleccionar todos los estudiantes autorizados/);
 assert.match(source, /set_independent_virtual_exam_assignments/);
+const preflightMigration = readFileSync(new URL("../supabase/migrations/20261214000000_virtual_exam_start_preflight.sql", import.meta.url), "utf8");
+assert.match(preflightMigration, /create or replace function public\.check_virtual_exam_start\(target_exam_id uuid,target_session_token uuid default null\)/);
+assert.match(preflightMigration, /x\.course_id is null/);
+assert.match(preflightMigration, /public\.is_virtual_exam_assigned\(target_exam_id\)/);
+assert.match(preflightMigration, /attempts_exhausted/);
+assert.match(preflightMigration, /concurrent_session/);
+assert.match(preflightMigration, /revoke all on function public\.check_virtual_exam_start\(uuid,uuid\) from public,anon/);
+assert.match(preflightMigration, /grant execute on function public\.check_virtual_exam_start\(uuid,uuid\) to authenticated/);
+const preflightFunction = preflightMigration.match(/create or replace function public\.check_virtual_exam_start[\s\S]*?\n\$\$;/)?.[0] || "";
+assert.ok(preflightFunction);
+assert.doesNotMatch(preflightFunction, /insert\s+into\s+public\.virtual_exam_attempts/i, "La consulta informativa no debe consumir intentos.");
 assert.doesNotMatch(source.slice(source.indexOf('id="virtual-exam-create-form"'), source.indexOf('</form>')), /name="course_id"/);
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 assert.doesNotMatch(html, /Cursos con evaluaciones|teacher-exam-course-list/);
@@ -61,7 +72,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-06/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-07/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -110,6 +121,15 @@ assert.equal(context.virtualExamCompletionLabel("fullscreen_exit"), "Cerrado por
 assert.equal(context.virtualExamCompletionLabel("timeout"), "Tiempo agotado");
 assert.equal(context.virtualExamCompletionLabel("manual_submit"), "Entregado por ti");
 assert.doesNotMatch(context.virtualExamCompletionLabel("tab_change"), /fraude/i);
+const availableCard=context.virtualStudentCard({id:"exam-info",title:"Examen",question_count:12,duration_minutes:30},null,"available");
+assert.match(availableCard,/Ingresar al examen/);
+assert.doesNotMatch(availableCard,/Examen independiente/);
+assert.deepEqual(Array.from(context.virtualExamSecurityRules({end_on_tab_change:true,end_on_focus_loss:false,require_fullscreen:true,end_on_fullscreen_exit:false})), [
+  "Cambiar de pestaña finalizará automáticamente tu examen.",
+  "Debes permanecer en modo de pantalla completa durante toda la evaluación.",
+  "No está permitido rendir el examen simultáneamente desde otros dispositivos o sesiones."
+]);
+assert.equal(context.virtualExamPoints(-0.25,"negative"),"−0.25");
 assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /pendiente de cierre/);
 assert.match(source, /setInterval\(\(\)=>\{if\(!document\.hidden/);
 assert.match(source, /show_answer_key/);
