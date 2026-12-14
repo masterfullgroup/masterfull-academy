@@ -52,10 +52,15 @@ assert.doesNotMatch(source.slice(source.indexOf('id="virtual-exam-create-form"')
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 assert.doesNotMatch(html, /Cursos con evaluaciones|teacher-exam-course-list/);
 const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-assert.match(styles, /\.virtual-wizard-layout\{[^}]*grid-template-columns:220px minmax\(0,1fr\)/);
+assert.match(styles, /\.virtual-wizard-layout\{[^}]*grid-template-columns:260px minmax\(0,1fr\)/);
 assert.match(styles, /@media\(max-width:820px\)\{\.virtual-wizard-layout\{grid-template-columns:minmax\(0,1fr\)/);
 assert.match(styles, /@media\(max-width:560px\)/);
 assert.match(styles, /#virtual-exam-editor-page textarea\{min-height:76px/);
+assert.match(styles, /#teacher-view:has\(#teacher-exams\.active\) \.teacher-page-head\{display:none\}/);
+assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 150px 120px\}/);
+assert.match(styles, /\.virtual-score-grid input\{width:140px/);
+assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
