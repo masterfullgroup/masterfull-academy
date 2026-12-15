@@ -54,9 +54,9 @@ assert.match(css,/body\.exam-in-progress > main \{[^}]*max-width:none/,"El exame
 assert.match(html,/Marca preguntas para revisarlas después/,"La ficha debe explicar el propósito de la bandera.");
 assert.match(source,/Marcar pregunta para revisar después/,"La bandera debe tener una etiqueta explícita.");
 assert.match(source,/virtualReviewToggle|data-review-question/);
-assert.match(html,/virtual-exams\.js\?v=20261214-16/);
+assert.match(html,/virtual-exams\.js\?v=20261214-17/);
 assert.match(html,/styles\.css\?v=20261214-01/);
-assert.match(html,/styles\.css\?v=20261214-01&virtual=20261214-13/);
+assert.match(html,/styles\.css\?v=20261214-01&virtual=20261214-14/);
 assert.match(html,/virtual-pdf-page-count/);
 assert.match(html,/virtual-pdf-zoom/);
 assert.match(html,/virtual-pdf-toolbar-group/);

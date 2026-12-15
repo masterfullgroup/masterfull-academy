@@ -49,7 +49,7 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   assert.equal(await resultContext.virtualFinishStudentExam("submitted","Entregado"),true,"La vista solo cambia tras confirmación de cierre del servidor.");
   assert.deepEqual(shown,["virtual-exam-result-view"]);
   assert.match(resultContent.innerHTML,/Examen UMBRAL/);
-  assert.match(resultContent.innerHTML,/data-state="finished">Finalizado/);
+  assert.match(resultContent.innerHTML,/Resultados del examen/);
   assert.match(resultContent.innerHTML,/17\.5/);
   assert.match(resultContent.innerHTML,/Tiempo empleado/);
   assert.match(resultContent.innerHTML,/01:02:03/);
@@ -57,12 +57,9 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   assert.match(resultContent.innerHTML,/class="incorrect"/);
   assert.match(resultContent.innerHTML,/class="blank"/);
   assert.doesNotMatch(resultContent.innerHTML,/Finalizar examen|EVALUACIÓN EN CURSO|TIEMPO RESTANTE|Ficha digital/);
-  assert.match(resultContent.innerHTML,/Finalizado/);
   assert.match(resultContent.innerHTML,/Intento/);
-  assert.match(resultContent.innerHTML,/Motivo/);
   assert.ok(resultContent.innerHTML.indexOf("class=\"virtual-attempt-detail-score\"")<resultContent.innerHTML.indexOf("class=\"virtual-attempt-detail-meta\""),"El puntaje y el tiempo deben preceder los metadatos del intento.");
-  assert.match(resultContent.innerHTML,/Ranking de intentos/);
-  assert.match(resultContent.innerHTML,/Evolución del puntaje/);
+  assert.doesNotMatch(resultContent.innerHTML,/virtual-attempt-ranking|gráfic|Evolución|promedio|ANÁLISIS DE RENDIMIENTO|Resultado publicado/);
   assert.equal(answers.innerHTML,"","El resultado no se debe insertar en la ficha de respuestas.");
   assert.equal(doc.onvisibilitychange,null);
   assert.equal(doc.onfullscreenchange,null);
@@ -90,11 +87,11 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
 }
 
 {
-  const detail={innerHTML:""},readout={textContent:""},bodyClasses=new Set(),saved=new Map(),shown=[];
+  const detail={innerHTML:""},bodyClasses=new Set(),saved=new Map(),shown=[];
   const makeControl=id=>({dataset:{selectAttempt:id},tagName:"BUTTON",handler:null,attributes:{},classes:new Set(),addEventListener(_name,handler){this.handler=handler;},setAttribute(name,value){this.attributes[name]=value;},classList:{toggle(name,enabled){this.classes??=new Set();enabled?this.classes.add(name):this.classes.delete(name);}}});
   const older=makeControl("attempt-older"),newer=makeControl("attempt-newer"),rows=["attempt-older","attempt-newer"].map(id=>({dataset:{attemptId:id},classList:{toggle(name,enabled){this[name]=enabled;}}}));
   const back={addEventListener(){}};
-  const content={innerHTML:"",querySelector(selector){return ({"#virtual-attempt-detail":detail,"#virtual-evolution-readout":readout,"#virtual-exam-final-return":back})[selector]||null;},querySelectorAll(selector){if(selector==="[data-select-attempt]")return [older,newer];if(selector===".virtual-attempt-ranking-row")return rows;return [];}};
+  const content={innerHTML:"",querySelector(selector){return ({"#virtual-attempt-detail":detail,"#virtual-exam-final-return":back})[selector]||null;},querySelectorAll(selector){if(selector==="[data-select-attempt]")return [older,newer];if(selector===".virtual-attempt-ranking-row")return rows;return [];}};
   const document={body:{classList:{add(name){bodyClasses.add(name);},remove(name){bodyClasses.delete(name);}}},querySelector(selector){return selector==="#virtual-exam-result-content"?content:null;},querySelectorAll(){return [];}};
   const context={document,currentUser:{id:"student-private"},window:{addEventListener(){}},console:{warn(){}},show(name){shown.push(name);},esc:value=>String(value??""),sessionStorage:{setItem(key,value){saved.set(key,value);},removeItem(key){saved.delete(key);}},renderVirtualExamStudentPage(){},URL:{},Blob:class{},File:class{},DataTransfer:class{}};
   vm.createContext(context);vm.runInContext(source,context);
@@ -103,12 +100,12 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   context.virtualRenderStandaloneExamResult({id:"exam-multiple",title:"Examen con varios intentos",grade_scale:20,attempts_allowed:2},selectedResult);
   assert.match(content.innerHTML,/attempt-older/);
   assert.match(content.innerHTML,/attempt-newer/);
-  assert.match(content.innerHTML,/2 \/ 2/,"El resumen muestra los intentos usados frente al máximo permitido.");
+  assert.match(content.innerHTML,/Intentos realizados/);
+  assert.doesNotMatch(content.innerHTML,/2 \/ 2|Promedio|virtual-exam-evolution|Ver resultado/);
   assert.match(content.innerHTML,/Intento 2/);
   older.handler();
-  assert.match(detail.innerHTML,/Intento 1/);
+  assert.match(detail.innerHTML,/Resultado del intento <span>1/);
   assert.match(detail.innerHTML,/>14</);
-  assert.equal(readout.textContent,"Intento 1 · 14 / 20");
   assert.equal(vm.runInContext("virtualStudentAttempts.length",context),2,"Seleccionar un intento previo no debe sobrescribir ni duplicar los registros.");
   assert.equal(vm.runInContext('virtualStudentAttempts.find(attempt=>attempt.id==="attempt-newer").grade',context),18);
   assert.equal(JSON.parse(saved.get("masterfull_virtual_exam_last_result")).attemptId,"attempt-older");
@@ -117,7 +114,7 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
 
 assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/id="virtual-exam-result-view"/);
 assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/body\.virtual-exam-result-mode>main\{[^}]*display:block/);
-assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/\.virtual-performance-main\{display:grid;grid-template-columns:minmax\(0,1\.12fr\) minmax\(320px,\.88fr\)/);
+assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/\.virtual-performance-main\{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
 const finishSource=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
 assert.equal(context.virtualExamElapsedSeconds("2026-12-14T12:00:00Z","2026-12-14T13:02:03Z"),3723);
 assert.equal(context.virtualFormatExamElapsedTime(360000),"100:00:00");
