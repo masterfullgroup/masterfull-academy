@@ -305,6 +305,13 @@ assert.match(styles,/\.virtual-exam-info-content \.virtual-info-instructions ul\
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-start-button svg\{display:block;width:18px;height:18px;flex:0 0 18px/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\{border:1px solid #ad2f3d;background:#c33b4a;color:#fff/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\[aria-busy="true"\] svg\{animation:virtual-retry-spin/);
+const resultDetailSource=source.slice(source.indexOf("function virtualRenderAttemptDetail"),source.indexOf("function virtualRetryAvailabilityMessage"));
+assert.ok(resultDetailSource.indexOf("data-virtual-pdf")<resultDetailSource.indexOf('class="virtual-retry-action"'),"Descargar PDF debe quedar antes de la acción principal.");
+assert.ok(resultDetailSource.indexOf('class="virtual-retry-action"')<resultDetailSource.indexOf('id="virtual-retry-status"'),"Los intentos restantes deben mostrarse debajo del botón principal.");
+assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\{box-sizing:border-box;height:48px;min-height:48px;[^}]*font-size:16px;font-weight:600/);
+assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:hover:not\(:disabled\)\{border-color:#992936;background:#ad2f3d/);
+assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:disabled\{border-color:#c9d3d8;background:#e8edef;color:#52636c/);
+assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:active:not\(:disabled\)\{transform:none\}/);
 assert.match(source,/virtualClearLastExamResult\(\);await renderVirtualExamInfoPage\(retryButton\.dataset\.virtualRetry\)/,"El botón abre la ficha del examen y exige una confirmación de inicio separada.");
 assert.match(source,/check_virtual_exam_start",\{target_exam_id:exam\.id,target_session_token:null\}/);
 assert.match(source,/eligibility\?\.attempts_remaining/);
