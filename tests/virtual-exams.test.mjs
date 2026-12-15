@@ -63,6 +63,8 @@ const elapsedMigration = readFileSync(new URL("../supabase/migrations/2026121401
 assert.match(elapsedMigration, /elapsed_seconds integer generated always as/);
 assert.match(elapsedMigration, /finished_at - started_at/);
 assert.match(elapsedMigration, /create or replace view public\.student_virtual_exam_history[\s\S]*?a\.elapsed_seconds/);
+assert.match(elapsedMigration, /case when e\.publish_results then a\.grade end/);
+assert.match(elapsedMigration, /where a\.student_id = auth\.uid\(\)/, "El historial solo puede recuperar intentos del estudiante autenticado.");
 assert.match(source, /\$\{columns\},elapsed_seconds/);
 assert.match(source, /virtualStudentAttempts\.find\(item=>item\.exam_id===examId&&item\.status!=="active"\)/);
 assert.doesNotMatch(source.slice(source.indexOf('id="virtual-exam-create-form"'), source.indexOf('</form>')), /name="course_id"/);
@@ -78,7 +80,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-15/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-16/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -138,13 +140,44 @@ assert.deepEqual(Array.from(context.virtualExamInstructionItems("• Lee la preg
 const standaloneResultSource=source.slice(source.indexOf("function virtualRenderStandaloneExamResult("),source.indexOf("function virtualInfoDate("));
 assert.match(standaloneResultSource,/data-virtual-review/);
 assert.match(standaloneResultSource,/data-virtual-pdf/);
-assert.match(standaloneResultSource,/virtual-exam-final-meta/);
+const individualAttemptDetailSource=source.slice(source.indexOf("function virtualRenderAttemptDetail("),source.indexOf("function virtualRenderAttemptEvolutionChart("));
+assert.match(individualAttemptDetailSource,/virtual-attempt-detail-meta/);
 const scheduledCard=context.virtualStudentCard({id:"exam-scheduled",title:"Examen programado",question_count:10,duration_minutes:30,opens_at:"2026-12-25T10:00:00Z"},null,"scheduled");
 assert.match(scheduledCard,/Programado/);
 assert.match(scheduledCard,/Apertura/);
 assert.doesNotMatch(scheduledCard,/data-virtual-info|Ver instrucciones/);
 assert.match(context.virtualStudentCard({id:"exam-progress",title:"Examen en curso",question_count:10,duration_minutes:30},{id:"attempt-progress",status:"active",attempt_number:1},"progress"),/Continuar examen/);
 assert.match(context.virtualStudentCard({id:"exam-finished",title:"Examen finalizado",question_count:10,duration_minutes:30},{id:"attempt-finished",status:"submitted",grade:20},"finished"),/Ver resultado/);
+const personalAttempts=[
+  {id:"a1",attempt_number:1,status:"submitted",grade:18,publish_results:true,elapsed_seconds:300,finished_at:"2026-12-14T13:00:00Z"},
+  {id:"a2",attempt_number:2,status:"submitted",grade:19,publish_results:true,elapsed_seconds:400,finished_at:"2026-12-14T14:00:00Z"},
+  {id:"a3",attempt_number:3,status:"submitted",grade:19,publish_results:true,elapsed_seconds:200,finished_at:"2026-12-14T15:00:00Z"},
+  {id:"a4",attempt_number:4,status:"submitted",grade:19,publish_results:true,elapsed_seconds:200,finished_at:"2026-12-14T14:30:00Z"},
+  {id:"a5",attempt_number:5,status:"submitted",grade:20,publish_results:false,elapsed_seconds:100,finished_at:"2026-12-14T16:00:00Z"},
+  {id:"a6",attempt_number:6,status:"active",grade:20,publish_results:true}
+];
+const attemptRank=context.virtualStudentAttemptRank(personalAttempts);
+assert.deepEqual(Array.from(attemptRank.graded,attempt=>attempt.id),["a4","a3","a2","a1"],"El ranking prioriza puntaje, menor tiempo y fecha más temprana.");
+assert.equal(attemptRank.finalized.length,5,"El resumen cuenta todos los intentos finalizados, incluso sin resultados publicados.");
+assert.equal(attemptRank.ordered.at(-1).id,"a5","Los resultados sin publicación quedan fuera de la comparación de puntajes.");
+const rankingMarkup=context.virtualRenderAttemptRanking(personalAttempts,"a4",20);
+assert.match(rankingMarkup,/Mejor intento/);
+assert.match(rankingMarkup,/class="virtual-attempt-position gold"/);
+assert.match(rankingMarkup,/class="virtual-attempt-position silver"/);
+assert.match(rankingMarkup,/class="virtual-attempt-position bronze"/);
+assert.match(rankingMarkup,/aria-pressed="true"/);
+const evolution=context.virtualRenderAttemptEvolutionChart({grade_scale:20},personalAttempts,"a4");
+assert.match(evolution,/<polyline class="virtual-evolution-line"/);
+assert.match(evolution,/Mejor puntaje/);
+assert.match(evolution,/aria-label="Ver Intento 4/);
+const selectedDetail=context.virtualRenderAttemptDetail({id:"exam-1",grade_scale:20,show_answer_key:true,allow_download_after:true},{id:"a4",attempt_number:4,status:"submitted",grade:19,publish_results:true,correct:15,incorrect:3,blank:2,elapsed_seconds:200,finished_at:"2026-12-14T14:30:00Z",completion_reason:"submitted",show_answer_key:true});
+assert.match(selectedDetail,/19<span> \/ 20<\/span>/);
+assert.match(selectedDetail,/Ver respuestas/);
+assert.match(selectedDetail,/Descargar PDF/);
+assert.match(selectedDetail,/00:03:20/);
+const unpublishedDetail=context.virtualRenderAttemptDetail({id:"exam-1",grade_scale:20,show_answer_key:true,allow_download_after:false},{id:"hidden",attempt_number:5,status:"submitted",grade:20,publish_results:false,correct_count:10,incorrect_count:0,blank_count:0});
+assert.match(unpublishedDetail,/Pendiente de publicación/);
+assert.doesNotMatch(unpublishedDetail,/20 \/ 20|>10<|Ver respuestas/,"La vista individual debe respetar la publicación de resultados y claves.");
 assert.match(context.virtualExamCompletionLabel("tab_change"), /cambio de pestaña/i);
 assert.equal(context.virtualExamCompletionLabel("Cambio de pestaña detectado."), "Cerrado por cambio de pestaña");
 assert.equal(context.virtualExamCompletionLabel("fullscreen_exit"), "Cerrado por salir de pantalla completa");

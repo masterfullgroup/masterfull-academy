@@ -510,36 +510,114 @@ function virtualRestoreLastExamResult(){
   return true;
 }
 
+function virtualStudentAttemptId(attempt){return String(attempt?.attempt_id||attempt?.id||"");}
+
+function virtualStudentAttemptHasPublishedScore(attempt){return attempt?.publish_results===true&&attempt.grade!==null&&attempt.grade!==undefined&&Number.isFinite(Number(attempt.grade));}
+
+function virtualStudentAttemptElapsed(attempt){
+  const stored=attempt?.elapsed_seconds;
+  if(stored!==null&&stored!==undefined&&stored!==""&&Number.isFinite(Number(stored)))return Math.max(0,Number(stored));
+  return virtualExamElapsedSeconds(attempt?.started_at,attempt?.finished_at);
+}
+
+function virtualCompareStudentAttempts(left,right){
+  const scoreDifference=Number(right.grade)-Number(left.grade);if(scoreDifference)return scoreDifference;
+  const leftElapsed=virtualStudentAttemptElapsed(left),rightElapsed=virtualStudentAttemptElapsed(right);
+  const timeDifference=(leftElapsed===null?Number.MAX_SAFE_INTEGER:leftElapsed)-(rightElapsed===null?Number.MAX_SAFE_INTEGER:rightElapsed);if(timeDifference)return timeDifference;
+  const leftFinished=Date.parse(left.finished_at)||Number.MAX_SAFE_INTEGER,rightFinished=Date.parse(right.finished_at)||Number.MAX_SAFE_INTEGER;
+  return leftFinished-rightFinished||Number(left.attempt_number||0)-Number(right.attempt_number||0)||virtualStudentAttemptId(left).localeCompare(virtualStudentAttemptId(right));
+}
+
+function virtualStudentAttemptRank(attempts){
+  const finalized=(attempts||[]).filter(attempt=>attempt&&attempt.status!=="active");
+  const graded=finalized.filter(virtualStudentAttemptHasPublishedScore).sort(virtualCompareStudentAttempts);
+  const pending=finalized.filter(attempt=>!virtualStudentAttemptHasPublishedScore(attempt)).sort((a,b)=>Number(a.attempt_number||0)-Number(b.attempt_number||0)||virtualStudentAttemptId(a).localeCompare(virtualStudentAttemptId(b)));
+  return {finalized,graded,ordered:[...graded,...pending]};
+}
+
+function virtualStudentExamCurrentStatus(exam,attempts){
+  const now=Date.now(),allowed=Number(exam?.allowed_attempts??exam?.attempts_allowed??0);
+  if((attempts||[]).some(attempt=>attempt.status==="active"&&(!attempt.expires_at||Date.parse(attempt.expires_at)>now)))return "En progreso";
+  if(exam?.opens_at&&Date.parse(exam.opens_at)>now)return "Programado";
+  if(exam?.closes_at&&Date.parse(exam.closes_at)<=now||allowed>0&&(attempts||[]).length>=allowed)return "Finalizado";
+  return "Disponible";
+}
+
+function virtualRenderAttemptRanking(attempts,selectedId,gradeScale){
+  const ranking=virtualStudentAttemptRank(attempts),positionById=new Map(ranking.graded.map((attempt,index)=>[virtualStudentAttemptId(attempt),index+1]));
+  if(!ranking.ordered.length)return `<tr><td class="virtual-attempt-empty" colspan="5">Todavía no hay intentos finalizados.</td></tr>`;
+  return ranking.ordered.map(attempt=>{
+    const id=virtualStudentAttemptId(attempt),position=positionById.get(id),selected=id===String(selectedId),published=virtualStudentAttemptHasPublishedScore(attempt),elapsed=virtualStudentAttemptElapsed(attempt);
+    const medal=position===1?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 6 4 3-2 8H7l-2-8 4-3-1-6Z"/><path d="M9 3 8 9m7-6 1 6M9 16h6"/></svg>`:position&&position<=3?`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="m8 8-2-5 5 2m5 3 2-5-5 2M10 14l1.4 1.4L14.5 12"/></svg>`:"";
+    const medalClass=position===1?"gold":position===2?"silver":position===3?"bronze":"";
+    const score=published?`${esc(attempt.grade)}${gradeScale!==null&&gradeScale!==undefined?` / ${esc(gradeScale)}`:""}`:"Pendiente";
+    return `<tr class="virtual-attempt-ranking-row${selected?" is-selected":""}" data-attempt-id="${esc(id)}"><td data-label="Posición"><span class="virtual-attempt-position ${medalClass}">${position?`${medal}<strong>${position}</strong>`:"—"}</span></td><td data-label="Intento"><strong>${esc(attempt.attempt_number??"—")}</strong></td><td data-label="Puntaje"><span class="virtual-attempt-score${published?"":" is-pending"}">${score}</span>${position===1?`<small class="virtual-attempt-best">Mejor intento</small>`:""}</td><td data-label="Tiempo">${virtualFormatExamElapsedTime(elapsed)}</td><td data-label="Acción"><button class="btn secondary virtual-attempt-select" type="button" data-select-attempt="${esc(id)}" aria-pressed="${selected}">Ver resultado</button></td></tr>`;
+  }).join("");
+}
+
+function virtualRenderAttemptDetail(exam,result){
+  const published=virtualStudentAttemptHasPublishedScore(result),gradeScale=exam?.grade_scale,elapsed=virtualFormatExamElapsedTime(virtualStudentAttemptElapsed(result));
+  const grade=published?`${esc(result.grade)}${gradeScale!==null&&gradeScale!==undefined?`<span> / ${esc(gradeScale)}</span>`:""}`:"Pendiente";
+  const answerValue=(key,alias)=>{const value=result[key]??result[alias];return published&&value!==null&&value!==undefined?esc(value):"—";};
+  const completion=result.completion_reason?virtualExamCompletionLabel(result.completion_reason):"No disponible";
+  const attemptId=virtualStudentAttemptId(result),showAnswerKey=(result.show_answer_key??exam?.show_answer_key)===true;
+  return `<article class="virtual-attempt-detail" aria-labelledby="virtual-attempt-detail-title"><header><div><span class="eyebrow">RESULTADO INDIVIDUAL</span><h2 id="virtual-attempt-detail-title">Intento ${esc(result.attempt_number??"—")}</h2></div><span class="virtual-attempt-publish-state${published?" is-published":""}">${published?"Resultado publicado":"Pendiente de publicación"}</span></header><section class="virtual-attempt-detail-score"><small>Puntaje final</small><strong>${grade}</strong></section>${published?"":`<p class="virtual-attempt-detail-pending" role="status">El profesor aún no ha publicado el puntaje ni el detalle de respuestas.</p>`}<section class="virtual-attempt-answer-counts" aria-label="Resumen de respuestas"><div class="correct"><span>Correctas</span><strong>${answerValue("correct_count","correct")}</strong></div><div class="incorrect"><span>Incorrectas</span><strong>${answerValue("incorrect_count","incorrect")}</strong></div><div class="blank"><span>En blanco</span><strong>${answerValue("blank_count","blank")}</strong></div></section><dl class="virtual-attempt-detail-meta"><div><dt>Tiempo empleado</dt><dd>${elapsed}</dd></div><div><dt>Finalizado</dt><dd>${esc(result.finished_at?virtualInfoDate(result.finished_at):"No disponible")}</dd></div><div><dt>Motivo</dt><dd>${esc(completion)}</dd></div></dl><div class="virtual-attempt-detail-actions">${published&&showAnswerKey?`<div data-review-container><button class="btn secondary" data-virtual-review="${esc(attemptId)}" type="button">Ver respuestas</button></div>`:""}${exam?.allow_download_after===true?`<button class="btn secondary" data-virtual-pdf="${esc(exam.id)}" data-phase="after" type="button">Descargar PDF</button>`:""}</div></article>`;
+}
+
+function virtualRenderAttemptEvolutionChart(exam,attempts,selectedId){
+  const ranking=virtualStudentAttemptRank(attempts),points=ranking.graded.slice().sort((a,b)=>Number(a.attempt_number||0)-Number(b.attempt_number||0)||Date.parse(a.started_at||0)-Date.parse(b.started_at||0));
+  if(!points.length)return `<section class="virtual-exam-evolution" aria-labelledby="virtual-exam-evolution-title"><header><div><span class="eyebrow">PROGRESO</span><h2 id="virtual-exam-evolution-title">Evolución del puntaje</h2></div></header><p class="virtual-exam-evolution-empty">El gráfico estará disponible cuando se publiquen puntajes de intentos finalizados.</p></section>`;
+  const width=640,height=220,left=48,right=18,top=24,bottom=38,plotWidth=width-left-right,plotHeight=height-top-bottom;
+  const maxAttempt=Math.max(1,...points.map(item=>Number(item.attempt_number)||1)),configuredScale=Number(exam?.grade_scale)||0,scale=Math.max(configuredScale,...points.map(item=>Number(item.grade)||0),1);
+  const x=item=>left+(maxAttempt===1?plotWidth/2:((Math.max(1,Number(item.attempt_number)||1)-1)/(maxAttempt-1))*plotWidth);
+  const y=item=>top+plotHeight-(Number(item.grade)/scale)*plotHeight;
+  const bestId=virtualStudentAttemptId(ranking.graded[0]),pointLabel=item=>`Intento ${item.attempt_number} · ${Number(item.grade).toLocaleString("es-PE")}${configuredScale>0?` / ${configuredScale.toLocaleString("es-PE")}`:""}`;
+  const tickValues=[0,scale/2,scale];
+  const grid=tickValues.map(value=>{const py=top+plotHeight-(value/scale)*plotHeight;return `<g class="virtual-evolution-tick"><line x1="${left}" y1="${py}" x2="${width-right}" y2="${py}"/><text x="${left-8}" y="${py+4}" text-anchor="end">${Number(value).toLocaleString("es-PE",{maximumFractionDigits:1})}</text></g>`;}).join("");
+  const step=Math.max(1,Math.ceil(maxAttempt/7));
+  const xTicks=Array.from({length:maxAttempt},(_,index)=>index+1).filter(value=>value===1||value===maxAttempt||value%step===0).map(value=>`<text class="virtual-evolution-x-tick" x="${left+(maxAttempt===1?plotWidth/2:(value-1)/(maxAttempt-1)*plotWidth)}" y="${height-12}" text-anchor="middle">${value}</text>`).join("");
+  const line=points.length>1?`<polyline class="virtual-evolution-line" points="${points.map(item=>`${x(item)},${y(item)}`).join(" ")}"/>`:"";
+  const marks=points.map(item=>{const id=virtualStudentAttemptId(item),best=id===bestId,selected=id===String(selectedId);return `<circle class="virtual-evolution-point${best?" is-best":""}${selected?" is-selected":""}" cx="${x(item)}" cy="${y(item)}" r="${selected?7:best?6:5}" tabindex="0" role="button" data-select-attempt="${esc(id)}" aria-label="Ver ${esc(pointLabel(item))}" aria-pressed="${selected}"><title>${esc(pointLabel(item))}${best?" · Mejor puntaje":""}</title></circle>`;}).join("");
+  const selected=points.find(item=>virtualStudentAttemptId(item)===String(selectedId))||points[0];
+  return `<section class="virtual-exam-evolution" aria-labelledby="virtual-exam-evolution-title"><header><div><span class="eyebrow">PROGRESO</span><h2 id="virtual-exam-evolution-title">Evolución del puntaje</h2></div><output id="virtual-evolution-readout" aria-live="polite">${esc(pointLabel(selected))}</output></header><svg class="virtual-exam-evolution-chart" viewBox="0 0 ${width} ${height}" role="group" aria-label="Puntaje de cada intento en orden cronológico"><text class="virtual-evolution-axis-title" transform="translate(14 ${height/2}) rotate(-90)" text-anchor="middle">Puntaje</text>${grid}<line class="virtual-evolution-axis" x1="${left}" y1="${top+plotHeight}" x2="${width-right}" y2="${top+plotHeight}"/>${line}${xTicks}${marks}<text class="virtual-evolution-axis-title" x="${width-right}" y="${height-1}" text-anchor="end">Intento</text></svg><div class="virtual-evolution-legend"><span><i aria-hidden="true"></i> Puntaje</span><span class="best"><i aria-hidden="true"></i> Mejor puntaje</span></div></section>`;
+}
+
 function virtualRenderStandaloneExamResult(exam,result){
-  const content=document.querySelector("#virtual-exam-result-content");
-  if(!content)return;
-  const title=exam?.title||result.exam_title||"Examen";
-  const grade=result.grade;
-  const gradeVisible=grade!==null&&grade!==undefined;
-  const published=result.publish_results===true||gradeVisible;
-  const gradeScale=exam?.grade_scale;
-  const correct=result.correct??result.correct_count;
-  const incorrect=result.incorrect??result.incorrect_count;
-  const blank=result.blank??result.blank_count;
-  const elapsedSeconds=result.elapsed_seconds??virtualExamElapsedSeconds(result.started_at,result.finished_at);
-  const elapsedTime=virtualFormatExamElapsedTime(elapsedSeconds);
-  const finishedAt=result.finished_at?virtualInfoDate(result.finished_at):"No disponible";
-  const attemptNumber=result.attempt_number??"—";
-  const completionReason=result.completion_reason?virtualExamCompletionLabel(result.completion_reason):"";
-  const value=value=>value===null||value===undefined?"—":esc(value);
-  const canReview=published&&(result.show_answer_key??exam?.show_answer_key)===true;
-  const canDownload=exam?.allow_download_after===true;
-  content.innerHTML=`<article class="virtual-exam-final-card" aria-labelledby="virtual-exam-final-title"><header class="virtual-exam-final-head"><span class="eyebrow">RESULTADO DE LA EVALUACIÓN</span><span class="virtual-exam-final-state">Examen finalizado</span></header><h1 id="virtual-exam-final-title">${esc(title)}</h1><section class="virtual-exam-final-score" aria-label="Puntaje final"><small>Puntaje final</small><strong>${gradeVisible?esc(grade):"Pendiente"}${gradeVisible&&gradeScale!==null&&gradeScale!==undefined?`<span> / ${esc(gradeScale)}</span>`:""}</strong></section><section class="virtual-exam-final-time" aria-label="Tiempo empleado"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><small>Tiempo empleado</small><strong>${elapsedTime}</strong></span></section><section class="virtual-exam-final-counts" aria-label="Resumen de respuestas"><article class="correct"><small>Correctas</small><strong>${published?value(correct):"—"}</strong></article><article class="incorrect"><small>Incorrectas</small><strong>${published?value(incorrect):"—"}</strong></article><article class="blank"><small>En blanco</small><strong>${published?value(blank):"—"}</strong></article></section><dl class="virtual-exam-final-meta"><div><dt>Finalizado</dt><dd>${esc(finishedAt)}</dd></div><div><dt>Intento</dt><dd>${esc(attemptNumber)}</dd></div>${completionReason?`<div><dt>Motivo</dt><dd>${esc(completionReason)}</dd></div>`:""}</dl>${published?"":`<p class="virtual-exam-final-pending" role="status">El resultado todavía no ha sido publicado por el profesor.</p>`}<div class="virtual-exam-final-actions">${canReview?`<div data-review-container><button class="btn secondary" data-virtual-review="${result.id||result.attempt_id}" type="button">Ver respuestas</button></div>`:""}${canDownload?`<button class="btn secondary" data-virtual-pdf="${exam.id}" data-phase="after" type="button">Descargar PDF</button>`:""}<button class="btn primary virtual-exam-final-return" id="virtual-exam-final-return" type="button">Volver a exámenes</button></div></article>`;
-  content.querySelectorAll("[data-virtual-pdf]").forEach(button=>button.addEventListener("click",()=>virtualDownloadExamPdf(button.dataset.virtualPdf,button.dataset.phase)));
-  content.querySelectorAll("[data-virtual-review]").forEach(button=>button.addEventListener("click",()=>virtualShowStudentReview(button.dataset.virtualReview,button)));
-  show("virtual-exam-result-view");
-  document.body.classList.add("virtual-exam-result-mode");
+  const content=document.querySelector("#virtual-exam-result-content");if(!content)return;
+  const resultId=virtualStudentAttemptId(result);
+  const index=virtualStudentAttempts.findIndex(attempt=>attempt.exam_id===result.exam_id&&virtualStudentAttemptId(attempt)===resultId);
+  const normalized={...result,id:resultId,attempt_id:resultId,exam_id:result.exam_id||exam?.id};
+  if(index<0)virtualStudentAttempts=[...virtualStudentAttempts,normalized];else virtualStudentAttempts=virtualStudentAttempts.map((attempt,position)=>position===index?{...attempt,...normalized}:attempt);
+  const attempts=virtualStudentAttempts.filter(attempt=>attempt.exam_id===exam.id),ranking=virtualStudentAttemptRank(attempts);
+  const selected=attempts.find(attempt=>virtualStudentAttemptId(attempt)===resultId&&attempt.status!=="active")||ranking.finalized.slice().sort((a,b)=>(Date.parse(b.finished_at)||Date.parse(b.started_at)||0)-(Date.parse(a.finished_at)||Date.parse(a.started_at)||0))[0]||normalized;
+  const allowed=Number(exam.allowed_attempts??exam.attempts_allowed??0),attemptsUsed=attempts.length;
+  const best=ranking.graded[0],average=ranking.graded.length?ranking.graded.reduce((sum,attempt)=>sum+Number(attempt.grade),0)/ranking.graded.length:null;
+  const showScore=attempt=>virtualStudentAttemptHasPublishedScore(attempt)?`${esc(attempt.grade)}${exam.grade_scale!==null&&exam.grade_scale!==undefined?` / ${esc(exam.grade_scale)}`:""}`:"Pendiente";
+  const status=virtualStudentExamCurrentStatus(exam,attempts);
+  content.innerHTML=`<section class="virtual-exam-performance-page" aria-label="Resultados y rendimiento del examen"><header class="virtual-exam-performance-heading"><div><span class="eyebrow">ANÁLISIS DE RENDIMIENTO</span><h1>${esc(exam.title||result.exam_title||"Examen")}</h1><p>Compara tus intentos y consulta cada resultado.</p></div><div class="virtual-performance-heading-actions"><span class="virtual-performance-state" data-state="${status==="Finalizado"?"finished":status==="En progreso"?"progress":status==="Programado"?"scheduled":"available"}">${esc(status)}</span><button class="btn secondary" id="virtual-exam-final-return" type="button">Volver a exámenes</button></div></header><section class="virtual-performance-summary" aria-label="Resumen del rendimiento"><article><span>Mejor puntaje</span><strong>${best?showScore(best):"Pendiente"}</strong></article><article><span>Promedio de intentos finalizados</span><strong>${average===null?"Pendiente":`${average.toLocaleString("es-PE",{maximumFractionDigits:2})}${exam.grade_scale!==null&&exam.grade_scale!==undefined?` / ${esc(exam.grade_scale)}`:""}`}</strong></article><article><span>Intentos realizados</span><strong>${attemptsUsed}${allowed>0?` / ${allowed}`:" / —"}</strong></article></section>${ranking.graded.length?"":`<p class="virtual-performance-publication-note" role="status">Los puntajes aparecerán aquí cuando el profesor publique los resultados.</p>`}<div class="virtual-performance-main"><section class="virtual-attempt-ranking" aria-labelledby="virtual-attempt-ranking-title"><header><div><span class="eyebrow">HISTORIAL PERSONAL</span><h2 id="virtual-attempt-ranking-title">Ranking de intentos</h2></div><span>${ranking.finalized.length} ${ranking.finalized.length===1?"intento":"intentos"}</span></header><div class="virtual-attempt-table-wrap"><table><thead><tr><th>Posición</th><th>Intento</th><th>Puntaje</th><th>Tiempo</th><th>Acción</th></tr></thead><tbody>${virtualRenderAttemptRanking(attempts,virtualStudentAttemptId(selected),exam.grade_scale)}</tbody></table></div></section><div id="virtual-attempt-detail" aria-live="polite">${virtualRenderAttemptDetail(exam,selected)}</div></div>${virtualRenderAttemptEvolutionChart(exam,attempts,virtualStudentAttemptId(selected))}</section>`;
+  const bindDetailActions=()=>{
+    content.querySelectorAll("#virtual-attempt-detail [data-virtual-pdf]").forEach(button=>button.addEventListener("click",()=>virtualDownloadExamPdf(button.dataset.virtualPdf,button.dataset.phase)));
+    content.querySelectorAll("#virtual-attempt-detail [data-virtual-review]").forEach(button=>button.addEventListener("click",()=>virtualShowStudentReview(button.dataset.virtualReview,button)));
+  };
+  const selectAttempt=attemptId=>{
+    const chosen=attempts.find(attempt=>virtualStudentAttemptId(attempt)===String(attemptId)&&attempt.status!=="active");if(!chosen)return;
+    content.querySelector("#virtual-attempt-detail").innerHTML=virtualRenderAttemptDetail(exam,chosen);
+    content.querySelectorAll("[data-select-attempt]").forEach(control=>{const selectedControl=control.dataset.selectAttempt===String(attemptId);control.classList.toggle("is-selected",selectedControl);control.setAttribute("aria-pressed",String(selectedControl));});
+    content.querySelectorAll(".virtual-attempt-ranking-row").forEach(row=>row.classList.toggle("is-selected",row.dataset.attemptId===String(attemptId)));
+    const readout=content.querySelector("#virtual-evolution-readout");if(readout)readout.textContent=virtualStudentAttemptHasPublishedScore(chosen)?`Intento ${chosen.attempt_number} · ${Number(chosen.grade).toLocaleString("es-PE")}${Number(exam.grade_scale)>0?` / ${Number(exam.grade_scale).toLocaleString("es-PE")}`:""}`:`Intento ${chosen.attempt_number} · puntaje pendiente`;
+    virtualPersistLastExamResult(chosen);bindDetailActions();
+  };
+  content.querySelectorAll("[data-select-attempt]").forEach(control=>{
+    control.addEventListener("click",()=>selectAttempt(control.dataset.selectAttempt));
+    if(control.tagName?.toLowerCase()==="circle")control.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();selectAttempt(control.dataset.selectAttempt);}});
+  });
+  bindDetailActions();
+  document.body.classList.remove("exam-in-progress");
+  show("virtual-exam-result-view");document.body.classList.add("virtual-exam-result-mode");
   content.querySelector("#virtual-exam-final-return")?.addEventListener("click",()=>{
-    virtualClearLastExamResult();
-    document.body.classList.remove("virtual-exam-result-mode");
-    show("student-view");
+    virtualClearLastExamResult();document.body.classList.remove("virtual-exam-result-mode");show("student-view");
     document.querySelectorAll("#student-view .tab-content").forEach(tab=>tab.classList.toggle("active",tab.id==="student-exams"));
-    document.querySelectorAll("#session-area [data-student-tab]").forEach(tab=>{const selected=tab.dataset.studentTab==="student-exams";tab.classList.toggle("active",selected);tab.setAttribute("aria-current",selected?"page":"false");});
+    document.querySelectorAll("#session-area [data-student-tab]").forEach(tab=>{const selectedTab=tab.dataset.studentTab==="student-exams";tab.classList.toggle("active",selectedTab);tab.setAttribute("aria-current",selectedTab?"page":"false");});
     renderVirtualExamStudentPage();
   });
 }
