@@ -72,6 +72,12 @@ assert.doesNotMatch(source,/virtual-delete-confirm-word|Escribe <strong>ELIMINAR
 const directDeleteSource=source.slice(source.indexOf("async function virtualDeleteExam("),source.indexOf("function virtualOpenExamActionMenu("));
 assert.match(directDeleteSource,/sb\.rpc\("delete_virtual_exam"/);
 assert.match(directDeleteSource,/virtualConfirmTeacherAction/,"La eliminación definitiva requiere una confirmación explícita.");
+assert.match(directDeleteSource,/confirm_test_history:confirmTestHistory/);
+assert.match(directDeleteSource,/requiresTestConfirmation/);
+assert.match(source,/kind==="delete-test"/);
+assert.match(source,/Confirmar y borrar historial/);
+assert.match(source,/Confirma solo si este examen es un registro de prueba/);
+assert.equal((source.match(/async function virtualDeleteExam\(/g)||[]).length,1,"La ruta de borrado segura no debe ser reemplazada por otra función homónima.");
 assert.match(deleteDiagnosticsMigration,/No eres el propietario de este examen/);
 const adminDeleteMigration=readFileSync(new URL("../supabase/migrations/20261215020000_allow_admin_virtual_exam_deletion.sql",import.meta.url),"utf8");
 assert.match(adminDeleteMigration,/select p\.role into caller_role/);
@@ -90,6 +96,17 @@ assert.match(storageDeletionMigration,/create policy virtual_exam_pdf_cleanup_se
 assert.match(storageDeletionMigration,/finish_virtual_exam_pdf_cleanup/);
 assert.match(storageDeletionMigration,/record_virtual_exam_pdf_cleanup_failure/);
 assert.match(storageDeletionMigration,/prevent_reuse_of_pending_exam_pdf/);
+const testHistoryDeletionMigration=readFileSync(new URL("../supabase/migrations/20261215040000_allow_confirmed_test_exam_history_deletion.sql",import.meta.url),"utf8");
+const confirmedDeleteFunction=testHistoryDeletionMigration.match(/create function public\.delete_virtual_exam[\s\S]*?\n\$\$;/)?.[0]||"";
+assert.ok(confirmedDeleteFunction,"La migración nueva debe definir la RPC de borrado confirmada.");
+assert.match(confirmedDeleteFunction,/confirm_test_history boolean/);
+assert.match(confirmedDeleteFunction,/if \(attempt_count > 0 or event_count > 0 or authorization_count > 0\) and not coalesce\(confirm_test_history,false\) then[\s\S]*?using errcode = '55000'/,"El borrado ordinario debe bloquear y explicar la conservación del historial.");
+assert.match(confirmedDeleteFunction,/if confirm_test_history and \(attempt_count > 0 or event_count > 0 or authorization_count > 0\) then[\s\S]*?virtual_exam_test_deletion_audit[\s\S]*?delete from public\.virtual_exam_security_events[\s\S]*?delete from public\.virtual_exam_attempts/,"Solo la confirmación de registro de prueba puede borrar historial y debe auditarse.");
+assert.match(confirmedDeleteFunction,/active_attempt_count > 0[\s\S]*?No se puede eliminar el examen mientras haya intentos activos/);
+assert.doesNotMatch(confirmedDeleteFunction,/delete\s+from\s+storage\.objects/i,"La RPC nunca debe borrar objetos directamente en Storage.");
+assert.match(testHistoryDeletionMigration,/enable row level security/);
+assert.match(testHistoryDeletionMigration,/revoke all on public\.virtual_exam_test_deletion_audit from public, anon, authenticated/);
+assert.match(testHistoryDeletionMigration,/grant execute on function public\.delete_virtual_exam\(uuid,boolean\) to authenticated/);
 assert.match(source,/\.from\(VIRTUAL_EXAM_BUCKET\)\.remove\(\[job\.pdf_path\]\)/,"El frontend elimina archivos mediante la API de Storage.");
 assert.match(source,/list_virtual_exam_pdf_cleanup_jobs/);
 assert.match(source,/http_status:error\?\.status/);
@@ -134,7 +151,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-05/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-06/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);

@@ -184,10 +184,10 @@ async function virtualRetryPendingExamPdfCleanups(){
 function virtualConfirmTeacherAction({kind,exam,onConfirm}){
   document.querySelector("#virtual-exam-confirm-dialog")?.remove();
   const dialog=document.createElement("dialog");dialog.id="virtual-exam-confirm-dialog";dialog.className="virtual-admin-dialog";
-  const deleting=kind==="delete",restoring=kind==="restore",title=deleting?"¿Eliminar examen?":restoring?"¿Restaurar examen?":"¿Archivar examen?",description=deleting?"Se eliminará el registro solo si no conserva intentos, resultados ni incidencias. El PDF se retirará mediante Storage únicamente si ningún otro examen lo utiliza; si Storage falla, la limpieza quedará pendiente para reintentarse.":restoring?"El examen volverá a estar disponible según sus fechas y configuración de acceso.":"El examen dejará de estar disponible para nuevos intentos. Sus participantes, respuestas y resultados históricos se conservarán.",action=deleting?"Eliminar examen":restoring?"Restaurar examen":"Archivar examen";
-  dialog.innerHTML=`<form method="dialog" class="virtual-admin-dialog-card"><header><span class="virtual-confirm-icon">${virtualAdminIcon(deleting?"trash":"archive")}</span><button class="virtual-dialog-close" value="cancel" aria-label="Cerrar" type="submit">×</button></header><h2>${title}</h2><p class="virtual-confirm-exam-name">${esc(exam.title)}</p><p class="virtual-confirm-copy">${description}</p><p class="virtual-dialog-error" role="alert" hidden></p><footer><button class="btn secondary" value="cancel" type="submit">Cancelar</button><button class="btn primary" type="button" data-confirm-action>${action}</button></footer></form>`;
+  const deleting=kind==="delete",deletingTest=kind==="delete-test",restoring=kind==="restore",title=deletingTest?"¿Borrar el historial de prueba?":deleting?"¿Eliminar examen?":restoring?"¿Restaurar examen?":"¿Archivar examen?",description=deletingTest?"Confirma solo si este examen es un registro de prueba. Se eliminarán permanentemente sus intentos, respuestas, calificaciones e incidencias. Esta acción no se puede deshacer.":deleting?"Se eliminará el registro solo si no conserva intentos, resultados ni incidencias. El PDF se retirará mediante Storage únicamente si ningún otro examen lo utiliza; si Storage falla, la limpieza quedará pendiente para reintentarse.":restoring?"El examen volverá a estar disponible según sus fechas y configuración de acceso.":"El examen dejará de estar disponible para nuevos intentos. Sus participantes, respuestas y resultados históricos se conservarán.",action=deletingTest?"Confirmar y borrar historial":deleting?"Eliminar examen":restoring?"Restaurar examen":"Archivar examen";
+  dialog.innerHTML=`<form method="dialog" class="virtual-admin-dialog-card"><header><span class="virtual-confirm-icon">${virtualAdminIcon(deleting||deletingTest?"trash":"archive")}</span><button class="virtual-dialog-close" value="cancel" aria-label="Cerrar" type="submit">×</button></header><h2>${title}</h2><p class="virtual-confirm-exam-name">${esc(exam.title)}</p><p class="virtual-confirm-copy">${description}</p><p class="virtual-dialog-error" role="alert" hidden></p><footer><button class="btn secondary" value="cancel" type="submit">Cancelar</button><button class="btn primary" type="button" data-confirm-action>${action}</button></footer></form>`;
   document.body.append(dialog);dialog.showModal();
-  dialog.querySelector("[data-confirm-action]")?.addEventListener("click",async event=>{if(virtualExamActionBusy)return;const button=event.currentTarget,errorNode=dialog.querySelector(".virtual-dialog-error");virtualExamActionBusy=true;button.disabled=true;button.setAttribute("aria-busy","true");button.innerHTML=`<span class="virtual-button-spinner" aria-hidden="true"></span> Procesando…`;try{await onConfirm();dialog.close();}catch(error){console.error("Acción administrativa de examen:",error);errorNode.hidden=false;errorNode.textContent=virtualExamOperationError(error);button.disabled=false;button.removeAttribute("aria-busy");button.textContent=action;}finally{virtualExamActionBusy=false;}});
+  dialog.querySelector("[data-confirm-action]")?.addEventListener("click",async event=>{if(virtualExamActionBusy)return;const button=event.currentTarget,errorNode=dialog.querySelector(".virtual-dialog-error");virtualExamActionBusy=true;button.disabled=true;button.setAttribute("aria-busy","true");button.innerHTML=`<span class="virtual-button-spinner" aria-hidden="true"></span> Procesando…`;try{const outcome=await onConfirm();dialog.close();if(outcome?.requiresTestConfirmation)setTimeout(()=>virtualConfirmTeacherAction({kind:"delete-test",exam,onConfirm:()=>virtualDeleteExam(exam.id,true,true)}),0);}catch(error){console.error("Acción administrativa de examen:",error);errorNode.hidden=false;errorNode.textContent=virtualExamOperationError(error);button.disabled=false;button.removeAttribute("aria-busy");button.textContent=action;}finally{virtualExamActionBusy=false;}});
   dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});dialog.addEventListener("close",()=>dialog.remove(),{once:true});return dialog;
 }
 
@@ -306,14 +306,14 @@ async function virtualArchiveExam(examId,archived,confirmed=false){
   await virtualLoadTeacherExams();virtualShowTeacherToast(archived?"Examen archivado. Su historial académico se conservó.":"Examen restaurado correctamente.");
 }
 
-async function virtualDeleteExam(examId,confirmed=false){
+async function virtualDeleteExam(examId,confirmed=false,confirmTestHistory=false){
   if(virtualExamDeleteBusy)return;
   const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
-  if(!confirmed){virtualConfirmTeacherAction({kind:"delete",exam,onConfirm:()=>virtualDeleteExam(examId,true)});return;}
+  if(!confirmed){virtualConfirmTeacherAction({kind:"delete",exam,onConfirm:()=>virtualDeleteExam(examId,true,false)});return;}
   virtualExamDeleteBusy=true;
   try{
-    const {data:result,error}=await sb.rpc("delete_virtual_exam",{target_exam_id:examId});
-    if(error)throw error;
+    const {data:result,error}=await sb.rpc("delete_virtual_exam",{target_exam_id:examId,confirm_test_history:confirmTestHistory});
+    if(error){if(!confirmTestHistory&&error.code==="55000"&&String(error.message||"").toLowerCase().includes("historial protegido")){virtualLogSupabaseFailure("delete_virtual_exam RPC",error,{exam_id:examId,owner_id:exam.teacher_id||null,confirm_test_history:false});return {requiresTestConfirmation:true};}throw error;}
     if(!result?.deleted||result.exam_id!==examId)throw Object.assign(new Error("La base de datos no confirmó la eliminación del registro."),{code:"DELETE_NOT_CONFIRMED"});
     console.info("Supabase exam deletion confirmed:",{exam_id:examId,user_id:currentUser?.id||null,role:currentUser?.role||null,owner_id:exam.teacher_id||null,records:result});
     let refreshConfirmed=false;
@@ -322,10 +322,10 @@ async function virtualDeleteExam(examId,confirmed=false){
     let cleanupStatus=result.pdf_shared?"retained_shared":"none";
     if(result.pdf_cleanup_job_id){const cleanup=await virtualProcessExamPdfCleanup({job_id:result.pdf_cleanup_job_id,pdf_path:result.pdf_path});cleanupStatus=cleanup.status;}
     if(cleanupStatus==="pending")return;
-    const message=cleanupStatus==="retained_shared"?"El examen se eliminó. El PDF se conservó porque lo utiliza otro examen.":"Examen eliminado correctamente.";
+    const message=result.test_history_deleted?"Registro de prueba e historial asociado eliminados correctamente.":cleanupStatus==="retained_shared"?"El examen se eliminó. El PDF se conservó porque lo utiliza otro examen.":"Examen eliminado correctamente.";
     virtualShowTeacherToast(refreshConfirmed?message:`${message} Actualiza la página si la lista no se refrescó.`,cleanupStatus==="retained_shared"?"info":"success");
     if(!refreshConfirmed)await virtualLoadTeacherExams().catch(error=>virtualLogSupabaseFailure("retry list refresh after confirmed deletion",error,{exam_id:examId}));
-  }catch(error){virtualLogSupabaseFailure("delete_virtual_exam RPC",error,{exam_id:examId,owner_id:exam.teacher_id||null});throw error;}
+  }catch(error){virtualLogSupabaseFailure("delete_virtual_exam RPC",error,{exam_id:examId,owner_id:exam.teacher_id||null,confirm_test_history:confirmTestHistory});throw error;}
   finally{virtualExamDeleteBusy=false;}
 }
 
@@ -448,8 +448,6 @@ async function virtualDuplicateExam(examId){
     virtualShowTeacherToast("Copia preparada. Revisa y guarda el borrador para crear el examen duplicado.","info");
   }catch(error){console.error("Duplicar examen:",error);virtualShowTeacherToast(`No se pudo duplicar el examen. ${virtualExamOperationError(error)}`,"error");}
 }
-
-async function virtualDeleteExam(examId){if(virtualExamDeleteBusy)return;const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;virtualExamDeleteBusy=true;try{const {error}=await sb.rpc("delete_virtual_exam",{target_exam_id:examId});if(error)throw error;virtualShowTeacherToast("Examen e historial académico eliminados definitivamente.","warning");try{await virtualLoadTeacherExams();}catch(refreshError){console.error("Actualizar lista después de eliminar examen:",refreshError);virtualShowTeacherToast("El examen se eliminó, pero la lista no se pudo actualizar. Recarga la página.","info");}}catch(error){console.error("Eliminar examen:",error);virtualShowTeacherToast(virtualExamOperationError(error),"error");}finally{virtualExamDeleteBusy=false;}}
 
 function virtualOpenExamActionMenu(trigger){
   document.querySelector("#virtual-exam-action-menu")?.remove();const examId=trigger.dataset.examMenuToggle,exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
