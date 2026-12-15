@@ -154,7 +154,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-11/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-12/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -248,10 +248,22 @@ const selectedDetail=context.virtualRenderAttemptDetail({id:"exam-1",grade_scale
 assert.match(selectedDetail,/19<span> \/ 20<\/span>/);
 assert.match(selectedDetail,/Ver respuestas/);
 assert.match(selectedDetail,/Descargar PDF/);
+assert.match(selectedDetail,/data-virtual-retry="exam-1"[^>]*disabled aria-busy="true"/);
+assert.match(selectedDetail,/M20 7v5h-5/);
 assert.match(selectedDetail,/00:03:20/);
+assert.equal(JSON.stringify(context.virtualRetryAttemptAvailability({allowed:true,active_attempt:false,attempts_remaining:2})),JSON.stringify({remaining:2,canRetry:true}));
+assert.equal(JSON.stringify(context.virtualRetryAttemptAvailability({allowed:true,active_attempt:false,attempts_remaining:0})),JSON.stringify({remaining:0,canRetry:false}));
+assert.equal(JSON.stringify(context.virtualRetryAttemptAvailability({allowed:true,active_attempt:true,attempts_remaining:2})),JSON.stringify({remaining:2,canRetry:false}));
+assert.equal(JSON.stringify(context.virtualRetryAttemptAvailability({allowed:false,active_attempt:false,attempts_remaining:2})),JSON.stringify({remaining:2,canRetry:false}));
+assert.equal(context.virtualRetryAvailabilityMessage({reason:"attempts_exhausted"},{remaining:0,canRetry:false}),"Alcanzaste el límite permitido de intentos.");
+const canonicalAttempt=context.virtualNormalizeStudentAttemptResult({id:"exam-1"},{id:"a6",exam_id:"exam-1",attempt_number:null,status:"submitted"},[{id:"a6",exam_id:"exam-1",attempt_number:6,status:"submitted"}]);
+assert.equal(canonicalAttempt.attempt_number,6,"Un dato de resultado incompleto no debe reemplazar el número cronológico guardado por el servidor.");
+assert.equal(context.virtualStudentAttemptNumber({attempt_number:null}),null,"El sistema no debe inventar el número de intento desde la posición del ranking.");
 const unpublishedDetail=context.virtualRenderAttemptDetail({id:"exam-1",grade_scale:20,show_answer_key:true,allow_download_after:false},{id:"hidden",attempt_number:5,status:"submitted",grade:20,publish_results:false,correct_count:10,incorrect_count:0,blank_count:0});
 assert.match(unpublishedDetail,/se mostrará cuando sea publicado/);
 assert.doesNotMatch(unpublishedDetail,/20 \/ 20|>10<|Ver respuestas/,"La vista individual debe respetar la publicación de resultados y claves.");
+assert.match(unpublishedDetail,/Resultado del intento <span>5<\/span>/);
+assert.match(unpublishedDetail,/data-virtual-retry="exam-1"/);
 const performanceSource=source.slice(source.indexOf("function virtualRenderStandaloneExamResult("),source.indexOf("function virtualInfoDate("));
 assert.doesNotMatch(performanceSource,/virtualRenderAttemptEvolutionChart|virtual-exam-evolution|virtual-performance-summary|ANÁLISIS DE RENDIMIENTO|Promedio de intentos|Ver resultado/);
 assert.match(performanceSource,/is-single/);
@@ -291,6 +303,11 @@ assert.match(styles,/--exam-start:#e52427/);
 assert.match(styles,/\.virtual-exam-info-facts\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-instructions ul\{[^}]*list-style:disc/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-start-button svg\{display:block;width:18px;height:18px;flex:0 0 18px/);
+assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\{border:1px solid #ad2f3d;background:#c33b4a;color:#fff/);
+assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\[aria-busy="true"\] svg\{animation:virtual-retry-spin/);
+assert.match(source,/virtualClearLastExamResult\(\);await renderVirtualExamInfoPage\(retryButton\.dataset\.virtualRetry\)/,"El botón abre la ficha del examen y exige una confirmación de inicio separada.");
+assert.match(source,/check_virtual_exam_start",\{target_exam_id:exam\.id,target_session_token:null\}/);
+assert.match(source,/eligibility\?\.attempts_remaining/);
 
 {
   const storageCalls=[],rpcCalls=[];let fileExists=true;

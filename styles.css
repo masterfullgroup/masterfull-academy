@@ -14378,3 +14378,21 @@ body.virtual-review-open{overflow:hidden}
 @media(max-width:620px){.virtual-attempt-detail-actions{display:flex;flex-wrap:nowrap;gap:8px}.virtual-attempt-detail-actions>div{flex:1 1 0;min-width:0}.virtual-attempt-detail-actions .btn{width:100%;min-width:0;gap:6px;padding-inline:8px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.virtual-review-close{transition:none}}
 @media(forced-colors:active){.virtual-review-cell,.virtual-review-legend span,.virtual-review-close{border:1px solid ButtonText}.virtual-review-cell.is-correct,.virtual-review-cell.is-incorrect,.virtual-review-cell.is-blank{color:CanvasText}}
+
+/* Retry action remains attached to the selected result and uses server checks
+   before navigating to the existing exam information/start flow. */
+.virtual-attempt-detail-actions{justify-content:flex-end;}
+.virtual-attempt-detail-actions .virtual-retry-button{border:1px solid #ad2f3d;background:#c33b4a;color:#fff;box-shadow:0 2px 5px #99293620;}
+.virtual-attempt-detail-actions .virtual-retry-button:hover:not(:disabled){border-color:#992936;background:#ad2f3d;}
+.virtual-attempt-detail-actions .virtual-retry-button:focus-visible{outline:3px solid #c33b4a66;outline-offset:3px;}
+.virtual-attempt-detail-actions .virtual-retry-button:disabled{border-color:#c9d3d8;background:#e8edef;color:#52636c;box-shadow:none;opacity:1;cursor:not-allowed;transform:none;}
+.virtual-attempt-detail-actions .virtual-retry-button[aria-busy="true"] svg{animation:virtual-retry-spin .85s linear infinite;}
+.virtual-attempt-detail-actions .virtual-retry-button span{white-space:nowrap;}
+.virtual-retry-status{flex:0 0 100%;color:#526b78;font-size:12px;line-height:1.45;text-align:right;}
+.virtual-retry-status[data-state="attempts_exhausted"],.virtual-retry-status[data-state="unavailable"],.virtual-retry-status[data-state="closed"]{color:#9e2934;font-weight:600;}
+.virtual-retry-status[data-state="scheduled"]{color:#855b13;font-weight:600;}
+.virtual-retry-status[data-state="available"]{color:#286449;font-weight:600;}
+@keyframes virtual-retry-spin{to{transform:rotate(360deg)}}
+@media(max-width:620px){.virtual-attempt-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}.virtual-attempt-detail-actions>div{min-width:0}.virtual-attempt-detail-actions .btn{width:100%;min-width:0;min-height:48px;gap:6px;padding-inline:8px;font-size:12px;white-space:normal}.virtual-retry-status{grid-column:1/-1;text-align:left}}
+@media(prefers-reduced-motion:reduce){.virtual-attempt-detail-actions .virtual-retry-button[aria-busy="true"] svg{animation:none}}
+@media(forced-colors:active){.virtual-attempt-detail-actions .virtual-retry-button{border:1px solid ButtonText}}
