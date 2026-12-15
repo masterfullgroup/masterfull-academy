@@ -78,7 +78,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-10/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-11/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -151,11 +151,15 @@ assert.equal(context.virtualExamPoints(-0.25,"negative"),"−0.25");
 assert.equal(context.virtualExamPoints(1.25,"negative"),"+1.25","El signo de configuración determina si la respuesta incorrecta bonifica o penaliza.");
 assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /pendiente de cierre/);
 assert.match(source, /setInterval\(\(\)=>\{if\(!document\.hidden/);
+assert.equal(context.virtualStudentExamState({opens_at:null,closes_at:null},{status:"submitted"},{allowed:true,attempts_remaining:1}).label,"Disponible","Un intento anterior no debe ocultar disponibilidad cuando el servidor aún permite iniciar.");
+assert.equal(context.virtualStudentExamState({opens_at:null,closes_at:null},null,{allowed:false,reason:"attempts_exhausted"}).label,"Intentos agotados");
 assert.match(source, /show_answer_key/);
 assert.doesNotMatch(source, /virtual-refresh-student/);
 assert.match(source, /role="group" aria-label="Filtrar exámenes"/);
 assert.match(styles, /\.virtual-student-exam-grid\{display:grid;grid-template-columns:repeat\(auto-fill/);
 assert.match(styles, /@media\(max-width:700px\)\{\.virtual-student-heading/);
 assert.match(styles, /#student-view:has\(#student-exams\.active\)>.dashboard-head/);
+assert.match(styles,/\.virtual-exam-info-content\{grid-template-columns:minmax\(0,1\.85fr\) minmax\(300px,1fr\)/);
+assert.match(styles,/\.virtual-exam-info-facts\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 
 console.log("Exámenes virtuales: claves, RLS y flujo independiente de cursos validados.");
