@@ -945,7 +945,7 @@ async function virtualOpenStudentExam(exam,attempt,state){
   document.body.classList.add("exam-in-progress");show("virtual-exam-view");
   document.querySelector("#virtual-exam-title").textContent=exam.title;
   virtualRenderAnswerSheet();virtualUpdateAnswerProgress();
-  document.querySelector("#virtual-exam-submit").onclick=()=>{if(confirm("¿Finalizar y enviar tus respuestas? Esta acción es definitiva."))void virtualFinishStudentExam("submitted","Entregado por el alumno");};
+  document.querySelector("#virtual-exam-submit").onclick=()=>{void virtualFinishStudentExam("submitted","Entregado por el alumno");};
   document.querySelector("#virtual-exam-pending").onclick=()=>document.querySelector(".virtual-answer-row[data-pending='true']")?.scrollIntoView({block:"center",behavior:"smooth"});
   document.querySelector("#virtual-exam-answer-list").onclick=virtualAnswerClick;
   virtualBindSplitter();virtualBindPdfToolbar();

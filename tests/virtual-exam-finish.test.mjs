@@ -116,6 +116,8 @@ assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/i
 assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/body\.virtual-exam-result-mode>main\{[^}]*display:block/);
 assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/\.virtual-performance-main\{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
 const finishSource=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
+assert.match(finishSource,/virtual-exam-submit"\)\.onclick=\(\)=>\{void virtualFinishStudentExam\("submitted","Entregado por el alumno"\);\}/,"Finalizar debe enviar directamente al flujo de cierre del servidor.");
+assert.doesNotMatch(finishSource,/if\(confirm\("¿Finalizar y enviar tus respuestas\?/,"El botón no debe mostrar el aviso nativo de confirmación.");
 assert.equal(context.virtualExamElapsedSeconds("2026-12-14T12:00:00Z","2026-12-14T13:02:03Z"),3723);
 assert.equal(context.virtualFormatExamElapsedTime(360000),"100:00:00");
 assert.equal(context.virtualFormatExamElapsedTime(null),"--:--:--");
