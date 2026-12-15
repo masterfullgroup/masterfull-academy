@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261214-01&virtual=20261214-09">
+  <link rel="stylesheet" href="styles.css?v=20261214-01&virtual=20261214-10">
 </head>
 <body class="session-loading">
   <header class="topbar">
@@ -243,7 +243,7 @@
       </header>
       <div class="virtual-exam-workspace">
         <section class="virtual-exam-pdf-panel" aria-label="Documento del examen">
-          <div class="virtual-exam-pdf-toolbar"><button type="button" data-pdf-action="prev" aria-label="Página anterior">‹</button><span><input id="virtual-pdf-page" type="number" min="1" value="1" aria-label="Número de página"><span id="virtual-pdf-page-count">/ —</span></span><button type="button" data-pdf-action="next" aria-label="Página siguiente">›</button><button type="button" data-pdf-action="zoom-out" aria-label="Reducir">−</button><button type="button" data-pdf-action="zoom-in" aria-label="Ampliar">+</button><button type="button" data-pdf-action="fit" aria-label="Ajustar al ancho">Ajustar</button><button id="virtual-pdf-download" type="button" aria-label="Descargar PDF">Descargar</button></div>
+          <div class="virtual-exam-pdf-toolbar" role="toolbar" aria-label="Controles del documento PDF"><div class="virtual-pdf-toolbar-group virtual-pdf-page-group" aria-label="Navegación de páginas"><button type="button" data-pdf-action="prev" aria-label="Página anterior" title="Página anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6"/></svg></button><label class="virtual-pdf-page-control"><input id="virtual-pdf-page" type="number" min="1" value="1" aria-label="Número de página"><span>de <strong id="virtual-pdf-page-count">—</strong></span></label><button type="button" data-pdf-action="next" aria-label="Página siguiente" title="Página siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 18 6-6-6-6"/></svg></button></div><div class="virtual-pdf-toolbar-group virtual-pdf-zoom-group" aria-label="Nivel de zoom"><button type="button" data-pdf-action="zoom-out" aria-label="Reducir zoom" title="Reducir zoom">−</button><output id="virtual-pdf-zoom" aria-live="polite" aria-label="Nivel de zoom actual">100%</output><button type="button" data-pdf-action="zoom-in" aria-label="Aumentar zoom" title="Aumentar zoom">+</button></div><div class="virtual-pdf-toolbar-group virtual-pdf-action-group"><button type="button" data-pdf-action="fit" aria-label="Ajustar al ancho" title="Ajustar al ancho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M8 12h8M8 12l3-3M8 12l3 3M16 12l-3-3M16 12l-3 3"/></svg><span>Ajustar</span></button><button id="virtual-pdf-download" type="button" aria-label="Descargar PDF" title="Descargar PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg><span>Descargar</span></button></div></div>
           <div id="virtual-pdf-scroll" class="virtual-pdf-scroll"><div id="virtual-pdf-pages" class="virtual-pdf-pages"><p class="virtual-exam-loading">Cargando documento…</p></div></div>
         </section>
         <div id="virtual-exam-splitter" class="virtual-exam-splitter" role="separator" aria-label="Ajustar paneles" aria-orientation="vertical" tabindex="0"></div>
@@ -502,7 +502,7 @@
   <footer>Masterfull Academy · Plataforma educativa digital.</footer>
   <script src="config.js?v=20260831-01"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="virtual-exams.js?v=20261214-12"></script>
+  <script src="virtual-exams.js?v=20261214-13"></script>
   <script src="app.js?v=20260831-01&cache=20260905-01&virtual=20261213-01"></script>
 </body>
 </html>

@@ -53,9 +53,14 @@ assert.match(css,/body\.exam-in-progress > main \{[^}]*max-width:none/,"El exame
 assert.match(html,/Marca preguntas para revisarlas después/,"La ficha debe explicar el propósito de la bandera.");
 assert.match(source,/Marcar pregunta para revisar después/,"La bandera debe tener una etiqueta explícita.");
 assert.match(source,/virtualReviewToggle|data-review-question/);
-assert.match(html,/virtual-exams\.js\?v=20261214-12/);
+assert.match(html,/virtual-exams\.js\?v=20261214-13/);
 assert.match(html,/styles\.css\?v=20261214-01/);
-assert.match(html,/styles\.css\?v=20261214-01&virtual=20261214-09/);
+assert.match(html,/styles\.css\?v=20261214-01&virtual=20261214-10/);
+assert.match(html,/virtual-pdf-page-count/);
+assert.match(html,/virtual-pdf-zoom/);
+assert.match(html,/virtual-pdf-toolbar-group/);
+assert.match(css,/\.virtual-exam-pdf-toolbar[^}]*min-height:58px/);
+assert.match(css,/\.virtual-pdf-zoom-group output[^}]*font-variant-numeric:tabular-nums/);
 assert.match(css,/\.virtual-exam-topbar\{[^}]*grid-template-columns:minmax\(0,1\.45fr\) minmax\(180px,1\.15fr\) 124px minmax\(160px,180px\) 154px/,"La barra del intento debe reservar anchos estables para contador, cronómetro, guardado y entrega.");
 assert.match(css,/grid-template-areas:"title progress clock saved finish"/,"Cada bloque superior debe ocupar un área fija.");
 assert.match(css,/\.virtual-exam-clock strong[^}]*font-variant-numeric:tabular-nums/,"El cronómetro debe usar números tabulares.");
@@ -64,4 +69,4 @@ assert.match(css,/\.virtual-exam-topbar-progress,\.virtual-exam-save-status\{dis
 assert.match(css,/grid-template-areas:"title clock" "progress progress" "saved saved" "finish finish"/,"En móvil, el cronómetro, progreso, guardado y entrega deben quedar en filas estables.");
 assert.doesNotMatch(source.match(/function virtualAnswerClick\(event\)\{[\s\S]*?\n\}/)?.[0]||"",/virtualRenderAnswerSheet\(/,"Marcar una respuesta no debe reconstruir la pantalla ni tocar la barra superior.");
 
-console.log("OK: zoom visible, ajuste, posición del PDF y distribución de ancho completo");
+console.log("OK: controles del PDF, zoom, ajuste, posición y distribución de ancho completo");

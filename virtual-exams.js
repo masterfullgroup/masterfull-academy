@@ -832,12 +832,22 @@ function virtualBindPdfToolbar(){
   });
   document.querySelector("#virtual-pdf-page").onchange=event=>virtualGoToPdfPage(Number(event.target.value));
   document.querySelector("#virtual-pdf-download").onclick=()=>{if(activeVirtualExam?.exam.allow_download_during)virtualDownloadExamPdf(activeVirtualExam.exam.id,"during");};
+  virtualUpdatePdfZoomDisplay();
+}
+
+function virtualUpdatePdfZoomDisplay(){
+  const display=document.querySelector("#virtual-pdf-zoom");if(!display)return;
+  const currentPage=Number(document.querySelector("#virtual-pdf-page")?.value)||1;
+  const page=document.querySelector(`.virtual-pdf-page[data-page="${currentPage}"]`);
+  const renderedScale=Number(page?.dataset.scale);
+  const percentage=Number.isFinite(renderedScale)&&renderedScale>0?renderedScale*100:virtualPdfScale*100;
+  display.textContent=`${Math.round(percentage)}%`;
 }
 
 async function virtualRenderPdf(url){
   virtualSetStatus("#virtual-exam-save-status","Cargando examen…","loading");
   const pdfjs=await virtualLoadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js","pdfjsLib");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-  virtualPdf=await pdfjs.getDocument({url}).promise;document.querySelector("#virtual-pdf-page-count").textContent=`/ ${virtualPdf.numPages}`;document.querySelector("#virtual-pdf-page").max=virtualPdf.numPages;
+  virtualPdf=await pdfjs.getDocument({url}).promise;document.querySelector("#virtual-pdf-page-count").textContent=String(virtualPdf.numPages);document.querySelector("#virtual-pdf-page").max=virtualPdf.numPages;
   await virtualRenderPdfPages(true);virtualSetStatus("#virtual-exam-save-status","Todas las respuestas guardadas","saved");
 }
 
@@ -855,15 +865,15 @@ async function virtualRenderPdfPages(fit=false,preservePage=null){
   virtualPdfScale=fit?1:virtualPdfScale;
   virtualPdfObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting&&!entry.target.dataset.rendered)virtualDrawPdfPage(entry.target);}),{root:scroll,rootMargin:"900px 0px"});
   host.querySelectorAll(".virtual-pdf-page").forEach(page=>virtualPdfObserver.observe(page));
-  pageInput.value=Math.max(1,Math.min(virtualPdf.numPages,currentPage));scroll.scrollTop=scrollTop;scroll.scrollLeft=scrollLeft;
-  scroll.onscroll=()=>{const pages=[...host.querySelectorAll(".virtual-pdf-page")];const visible=pages.find(p=>p.getBoundingClientRect().bottom>scroll.getBoundingClientRect().top);if(visible)document.querySelector("#virtual-pdf-page").value=visible.dataset.page;};
+  pageInput.value=Math.max(1,Math.min(virtualPdf.numPages,currentPage));scroll.scrollTop=scrollTop;scroll.scrollLeft=scrollLeft;virtualUpdatePdfZoomDisplay();
+  scroll.onscroll=()=>{const pages=[...host.querySelectorAll(".virtual-pdf-page")];const visible=pages.find(p=>p.getBoundingClientRect().bottom>scroll.getBoundingClientRect().top);if(visible){document.querySelector("#virtual-pdf-page").value=visible.dataset.page;virtualUpdatePdfZoomDisplay();}};
 }
 
 async function virtualDrawPdfPage(wrapper){
   if(!virtualPdf)return;const page=await virtualPdf.getPage(Number(wrapper.dataset.page));const scale=Number(wrapper.dataset.scale);const viewport=page.getViewport({scale});const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.setAttribute("aria-label",`Página ${wrapper.dataset.page}`);wrapper.innerHTML="";wrapper.append(canvas);wrapper.style.aspectRatio="auto";wrapper.dataset.rendered="true";await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
 }
 
-function virtualGoToPdfPage(page){if(!virtualPdf)return;const bounded=Math.max(1,Math.min(virtualPdf.numPages,page));document.querySelector("#virtual-pdf-page").value=bounded;document.querySelector(`.virtual-pdf-page[data-page="${bounded}"]`)?.scrollIntoView({block:"start",behavior:"smooth"});}
+function virtualGoToPdfPage(page){if(!virtualPdf)return;const bounded=Math.max(1,Math.min(virtualPdf.numPages,page));document.querySelector("#virtual-pdf-page").value=bounded;virtualUpdatePdfZoomDisplay();document.querySelector(`.virtual-pdf-page[data-page="${bounded}"]`)?.scrollIntoView({block:"start",behavior:"smooth"});}
 
 function virtualBindSplitter(){
   const splitter=document.querySelector("#virtual-exam-splitter");const workspace=document.querySelector(".virtual-exam-workspace");if(!splitter||!workspace)return;
