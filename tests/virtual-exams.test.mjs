@@ -51,7 +51,6 @@ assert.match(historyDeletionMigration,/grant execute on function public\.delete_
 const deleteDiagnosticsMigration=readFileSync(new URL("../supabase/migrations/20261215010000_virtual_exam_delete_auth_diagnostics.sql",import.meta.url),"utf8");
 assert.match(deleteDiagnosticsMigration,/if auth\.uid\(\) is null then[\s\S]*?Sesión no válida/);
 assert.match(deleteDiagnosticsMigration,/e\.teacher_id is distinct from auth\.uid\(\)[\s\S]*?No eres el propietario/);
-assert.match(deleteDiagnosticsMigration,/not public\.is_teacher\(auth\.uid\(\)\)[\s\S]*?no tiene el rol de profesor/);
 assert.match(independentMigration, /create or replace function public\.set_independent_virtual_exam_assignments/);
 assert.match(independentMigration, /e\.course_id is null and public\.is_virtual_exam_assigned/);
 assert.match(independentMigration, /published_at timestamptz/);
@@ -74,6 +73,10 @@ const directDeleteSource=source.slice(source.indexOf("async function virtualDele
 assert.match(directDeleteSource,/sb\.rpc\("delete_virtual_exam"/);
 assert.doesNotMatch(directDeleteSource,/virtualConfirmTeacherAction/,"Pulsar Eliminar debe ejecutar el borrado directamente.");
 assert.match(deleteDiagnosticsMigration,/No eres el propietario de este examen/);
+const adminDeleteMigration=readFileSync(new URL("../supabase/migrations/20261215020000_allow_admin_virtual_exam_deletion.sql",import.meta.url),"utf8");
+assert.match(adminDeleteMigration,/select p\.role into caller_role/);
+assert.match(adminDeleteMigration,/if caller_role = 'admin' then[\s\S]*?elsif not public\.is_teacher\(\)[\s\S]*?elsif e\.teacher_id is distinct from auth\.uid\(\)/,"Los administradores pueden gestionar exámenes de otros profesores y los profesores solo los suyos.");
+assert.doesNotMatch(adminDeleteMigration,/is_teacher\(auth\.uid\(\)\)/,"La función de rol usa la firma existente sin parámetros.");
 assert.match(source, /\.is\("course_id",null\)/);
 assert.match(source, /Seleccionar todos los estudiantes autorizados/);
 assert.match(source, /set_independent_virtual_exam_assignments/);
@@ -113,7 +116,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-03/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-04/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);

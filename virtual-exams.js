@@ -98,6 +98,7 @@ function virtualExamOperationError(error) {
   if(normalized.includes("sesión no válida")||normalized.includes("session is not valid"))return "Tu sesión venció. Vuelve a iniciar sesión y reintenta la eliminación.";
   if(normalized.includes("examen no encontrado"))return "No se encontró el examen o ya fue eliminado. Actualiza la lista.";
   if(normalized.includes("no eres el propietario"))return "Este examen pertenece a otra cuenta de profesor; no se eliminó ningún dato.";
+  if(normalized.includes("no tiene el rol de profesor"))return "Tu cuenta no tiene rol de profesor o administrador en la plataforma.";
   if(normalized.includes("rol de profesor"))return "Supabase no reconoce tu cuenta como profesor. Revisa el rol de tu perfil.";
   if(normalized.includes("solo se pueden eliminar exámenes independientes"))return "Este examen pertenece a un curso y no se puede eliminar desde la sección de exámenes independientes.";
   if(normalized.includes("function public.delete_virtual_exam"))return "Supabase aún no habilitó el permiso de borrado para esta versión. Vuelve a cargar la página cuando termine la migración.";
