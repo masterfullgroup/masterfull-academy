@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261214-01&virtual=20261214-14">
+  <link rel="stylesheet" href="styles.css?v=20261214-01&virtual=20261214-15">
 </head>
 <body class="session-loading">
   <header class="topbar">
@@ -256,6 +256,18 @@
     </section>
   </main>
 
+  <div id="virtual-review-modal" class="virtual-review-modal" hidden role="dialog" aria-modal="true" aria-labelledby="virtual-review-title" aria-describedby="virtual-review-description">
+    <div class="virtual-review-backdrop" data-review-dismiss></div>
+    <section class="virtual-review-dialog">
+      <header class="virtual-review-header">
+        <div class="virtual-review-title-block"><span class="eyebrow">RESULTADO INDIVIDUAL</span><h2 id="virtual-review-title">Revisión de respuestas</h2><p id="virtual-review-description"></p></div>
+        <button class="virtual-review-close" type="button" data-review-dismiss aria-label="Cerrar revisión" title="Cerrar revisión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <div class="virtual-review-legend" aria-label="Leyenda de respuestas"><span class="is-correct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Correcta</span><span class="is-incorrect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>Incorrecta</span><span class="is-blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>En blanco</span></div>
+      </header>
+      <div id="virtual-review-grid" class="virtual-review-grid" aria-live="polite"></div>
+    </section>
+  </div>
+
   <div id="course-modal" class="modal hidden course-setup-modal" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
     <div class="modal-card panel course-setup-card">
       <header class="course-setup-head"><button class="modal-close" data-close="course-modal" type="button" aria-label="Cerrar">×</button>
@@ -502,7 +514,7 @@
   <footer>Masterfull Academy · Plataforma educativa digital.</footer>
   <script src="config.js?v=20260831-01"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="virtual-exams.js?v=20261214-17"></script>
+  <script src="virtual-exams.js?v=20261214-18"></script>
   <script src="app.js?v=20260831-01&cache=20260905-01&virtual=20261213-01"></script>
 </body>
 </html>
