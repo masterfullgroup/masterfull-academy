@@ -8815,7 +8815,7 @@ body.exam-in-progress > main { width:100%; max-width:none; height:100dvh; min-he
 .virtual-pdf-zoom-group button { font-size:19px; line-height:1; }
 .virtual-pdf-action-group { justify-content:flex-end; }
 .virtual-pdf-scroll { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:12px; }
-.virtual-pdf-pages { display:grid; justify-items:start; gap:12px; }
+.virtual-pdf-pages { display:grid; justify-items:start; gap:12px; overflow-anchor:none; }
 .virtual-pdf-page { position:relative; max-width:none; overflow:hidden; border:1px solid #d3dce0; background:#fff; box-shadow:0 2px 7px #1f3d4a10; }
 .virtual-pdf-page > span { position:absolute; z-index:1; top:5px; right:7px; padding:2px 5px; color:#68808b; border-radius:3px; background:#ffffffd9; font-size:9px; }
 .virtual-pdf-page canvas { display:block; width:100%; height:auto; }

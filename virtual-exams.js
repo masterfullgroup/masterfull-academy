@@ -24,6 +24,9 @@ let virtualSaveQueued = false;
 let virtualFocusIgnoreUntil = 0;
 let virtualPdf = null;
 let virtualPdfScale = 1;
+let virtualPdfBaseScale = 1;
+let virtualPdfBaseWidth = 0;
+let virtualPdfResizeObserver = null;
 let virtualPdfRenderVersion = 0;
 let virtualPdfObserver = null;
 let virtualExamFinishBusy = false;
@@ -1056,7 +1059,7 @@ async function virtualFinishStudentExam(status,reason,silent=false){
     const finishedExam=activeVirtualExam.exam;const finishedAttempt={...data,attempt_id:activeVirtualExam.attempt.attempt_id,attempt_number:data.attempt_number??activeVirtualExam.attempt.attempt_number,exam_id:finishedExam.id,exam_title:finishedExam.title,grade_scale:finishedExam.grade_scale,show_answer_key:finishedExam.show_answer_key,completion_reason:data.completion_reason||reason,started_at:activeVirtualExam.attempt.started_at,elapsed_seconds:data.elapsed_seconds??virtualExamElapsedSeconds(activeVirtualExam.attempt.started_at,data.finished_at),publish_results:data.grade!==null&&data.grade!==undefined||finishedExam.publish_results===true};
     virtualPersistLastExamResult(finishedAttempt);localStorage.removeItem(VIRTUAL_EXAM_PENDING_PREFIX+activeVirtualExam.attempt.attempt_id);sessionStorage.removeItem(VIRTUAL_EXAM_SESSION_PREFIX+finishedExam.id);
     virtualUnbindSecurity();clearInterval(virtualTimer);clearInterval(virtualHeartbeat);clearTimeout(virtualSaveTimer);virtualTimer=null;virtualHeartbeat=null;virtualSaveTimer=null;virtualExamTick=null;virtualSaveQueued=false;
-    virtualPdfObserver?.disconnect();virtualPdfObserver=null;virtualPdfRenderVersion++;virtualPdf=null;virtualPdfSignedUrl="";
+    virtualPdfObserver?.disconnect();virtualPdfObserver=null;virtualPdfResizeObserver?.disconnect();virtualPdfResizeObserver=null;virtualPdfBaseWidth=0;virtualPdfBaseScale=1;virtualPdfRenderVersion++;virtualPdf=null;virtualPdfSignedUrl="";
     const pdfPages=document.querySelector("#virtual-pdf-pages");if(pdfPages)pdfPages.innerHTML="";const pdfDownload=document.querySelector("#virtual-pdf-download");if(pdfDownload)pdfDownload.disabled=true;
     const saveStatus=document.querySelector("#virtual-exam-save-status");if(saveStatus)saveStatus.textContent="";
     activeVirtualExam=null;virtualExamFinishBusy=true;virtualAnswerMap={};virtualMarkedQuestions.clear();virtualRenderStandaloneExamResult(finishedExam,finishedAttempt);return true;
@@ -1074,19 +1077,29 @@ function virtualBindPdfToolbar(){
   });
   document.querySelector("#virtual-pdf-page").onchange=event=>virtualGoToPdfPage(Number(event.target.value));
   document.querySelector("#virtual-pdf-download").onclick=()=>{if(activeVirtualExam?.exam.allow_download_during)virtualDownloadExamPdf(activeVirtualExam.exam.id,"during");};
+  const scroll=document.querySelector("#virtual-pdf-scroll");
+  if(scroll&&typeof ResizeObserver!=="undefined"&&!virtualPdfResizeObserver){
+    virtualPdfResizeObserver=new ResizeObserver(()=>{
+      if(!virtualPdf)return;const width=virtualPdfAvailableWidth(scroll);
+      if(width>0&&(virtualPdfBaseWidth<=0||Math.abs(width-virtualPdfBaseWidth)>1))void virtualRenderPdfPages(false,Number(document.querySelector("#virtual-pdf-page")?.value)||1);
+    });virtualPdfResizeObserver.observe(scroll);
+  }
   virtualUpdatePdfZoomDisplay();
 }
 
 function virtualUpdatePdfZoomDisplay(){
   const display=document.querySelector("#virtual-pdf-zoom");if(!display)return;
-  const currentPage=Number(document.querySelector("#virtual-pdf-page")?.value)||1;
-  const page=document.querySelector(`.virtual-pdf-page[data-page="${currentPage}"]`);
-  const renderedScale=Number(page?.dataset.scale);
-  const percentage=Number.isFinite(renderedScale)&&renderedScale>0?renderedScale*100:virtualPdfScale*100;
-  display.textContent=`${Math.round(percentage)}%`;
+  display.textContent=`${Math.round(virtualPdfScale*100)}%`;
+}
+
+function virtualPdfAvailableWidth(scroll){
+  if(!scroll)return 0;let padding=0;
+  try{const style=window.getComputedStyle?.(scroll);padding=(parseFloat(style?.paddingLeft)||0)+(parseFloat(style?.paddingRight)||0);}catch{}
+  return Math.max(0,scroll.clientWidth-padding);
 }
 
 async function virtualRenderPdf(url){
+  virtualPdfScale=1;virtualPdfBaseWidth=0;virtualPdfBaseScale=1;
   virtualSetStatus("#virtual-exam-save-status","Cargando examen…","loading");
   const pdfjs=await virtualLoadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js","pdfjsLib");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
   virtualPdf=await pdfjs.getDocument({url}).promise;document.querySelector("#virtual-pdf-page-count").textContent=String(virtualPdf.numPages);document.querySelector("#virtual-pdf-page").max=virtualPdf.numPages;
@@ -1096,14 +1109,20 @@ async function virtualRenderPdf(url){
 async function virtualRenderPdfPages(fit=false,preservePage=null){
   if(!virtualPdf)return;const renderVersion=++virtualPdfRenderVersion,host=document.querySelector("#virtual-pdf-pages"),scroll=document.querySelector("#virtual-pdf-scroll"),pageInput=document.querySelector("#virtual-pdf-page");
   const scrollTop=scroll.scrollTop,scrollLeft=scroll.scrollLeft,currentPage=preservePage===null?(Number(pageInput.value)||1):preservePage;
-  host.innerHTML="";virtualPdfObserver?.disconnect();
+  virtualPdfObserver?.disconnect();
+  if(fit)virtualPdfScale=1;
+  const availableWidth=virtualPdfAvailableWidth(scroll);if(availableWidth<=0)return;
+  const firstPage=await virtualPdf.getPage(1);if(renderVersion!==virtualPdfRenderVersion)return;
+  const originalWidth=firstPage.getViewport({scale:1}).width;if(!originalWidth)return;
+  virtualPdfBaseWidth=availableWidth;virtualPdfBaseScale=availableWidth/originalWidth;
+  const fragment=document.createDocumentFragment();
   for(let pageNumber=1;pageNumber<=virtualPdf.numPages;pageNumber++){
-    const page=await virtualPdf.getPage(pageNumber);if(renderVersion!==virtualPdfRenderVersion)return;const scale=fit?1:Math.min(2.5,Math.max(.5,virtualPdfScale));const viewport=page.getViewport({scale});
-    const wrapper=document.createElement("article");wrapper.className="virtual-pdf-page";wrapper.dataset.page=pageNumber;wrapper.style.width=`${viewport.width.toFixed(2)}px`;wrapper.style.maxWidth="none";wrapper.style.marginInline=virtualPdfScale<1?"auto":"0";wrapper.style.aspectRatio=`${viewport.width}/${viewport.height}`;wrapper.innerHTML=`<span> Página ${pageNumber}</span>`;host.append(wrapper);
+    const page=pageNumber===1?firstPage:await virtualPdf.getPage(pageNumber);if(renderVersion!==virtualPdfRenderVersion)return;const scale=virtualPdfBaseScale*Math.min(2.5,Math.max(.5,virtualPdfScale));const viewport=page.getViewport({scale});
+    const wrapper=document.createElement("article");wrapper.className="virtual-pdf-page";wrapper.dataset.page=pageNumber;wrapper.style.width=`${viewport.width.toFixed(2)}px`;wrapper.style.maxWidth="none";wrapper.style.marginInline="auto";wrapper.style.aspectRatio=`${viewport.width}/${viewport.height}`;wrapper.innerHTML=`<span> Página ${pageNumber}</span>`;fragment.append(wrapper);
     wrapper.dataset.width=viewport.width;wrapper.dataset.height=viewport.height;wrapper.dataset.scale=scale;
   }
   if(renderVersion!==virtualPdfRenderVersion)return;
-  virtualPdfScale=fit?1:virtualPdfScale;
+  host.replaceChildren(fragment);
   virtualPdfObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting&&!entry.target.dataset.rendered)virtualDrawPdfPage(entry.target);}),{root:scroll,rootMargin:"900px 0px"});
   host.querySelectorAll(".virtual-pdf-page").forEach(page=>virtualPdfObserver.observe(page));
   pageInput.value=Math.max(1,Math.min(virtualPdf.numPages,currentPage));scroll.scrollTop=scrollTop;scroll.scrollLeft=scrollLeft;virtualUpdatePdfZoomDisplay();
@@ -1111,7 +1130,7 @@ async function virtualRenderPdfPages(fit=false,preservePage=null){
 }
 
 async function virtualDrawPdfPage(wrapper){
-  if(!virtualPdf)return;const page=await virtualPdf.getPage(Number(wrapper.dataset.page));const scale=Number(wrapper.dataset.scale);const viewport=page.getViewport({scale});const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.setAttribute("aria-label",`Página ${wrapper.dataset.page}`);wrapper.innerHTML="";wrapper.append(canvas);wrapper.style.aspectRatio="auto";wrapper.dataset.rendered="true";await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+  if(!virtualPdf)return;const page=await virtualPdf.getPage(Number(wrapper.dataset.page));const scale=Number(wrapper.dataset.scale);const viewport=page.getViewport({scale});const canvas=document.createElement("canvas"),outputScale=Math.min(2,Math.max(1,window.devicePixelRatio||1));canvas.width=Math.ceil(viewport.width*outputScale);canvas.height=Math.ceil(viewport.height*outputScale);canvas.setAttribute("aria-label",`Página ${wrapper.dataset.page}`);wrapper.innerHTML="";wrapper.append(canvas);wrapper.style.aspectRatio="auto";wrapper.dataset.rendered="true";await page.render({canvasContext:canvas.getContext("2d"),viewport,transform:outputScale===1?null:[outputScale,0,0,outputScale,0,0]}).promise;
 }
 
 function virtualGoToPdfPage(page){if(!virtualPdf)return;const bounded=Math.max(1,Math.min(virtualPdf.numPages,page));document.querySelector("#virtual-pdf-page").value=bounded;virtualUpdatePdfZoomDisplay();document.querySelector(`.virtual-pdf-page[data-page="${bounded}"]`)?.scrollIntoView({block:"start",behavior:"smooth"});}
