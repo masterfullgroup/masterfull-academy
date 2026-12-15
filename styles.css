@@ -14097,6 +14097,67 @@ body.virtual-exam-result-mode>main{display:block;width:100%;max-width:none;min-h
 @media(max-width:560px){.virtual-exam-info-page{padding:14px 12px 22px;gap:14px}.virtual-exam-info-hero{padding:14px 15px 16px}.virtual-exam-info-heading{align-items:flex-start;flex-direction:column;gap:10px}.virtual-exam-info-heading h1{font-size:25px}.virtual-info-state{align-self:flex-start}.virtual-exam-info-facts{grid-template-columns:minmax(0,1fr);gap:8px}.virtual-exam-info-facts article{min-height:70px;grid-template-columns:34px minmax(0,1fr);padding:11px 13px}.virtual-exam-info-facts article>svg{width:24px;height:24px}.virtual-exam-info-facts article>strong{font-size:20px}.virtual-info-dates>div{grid-template-columns:minmax(0,1fr);gap:8px}.virtual-exam-info-content .virtual-info-start-form{align-items:stretch;flex-direction:column;gap:12px;padding-top:14px}.virtual-exam-info-content .virtual-info-start-button{width:100%;min-height:54px}.virtual-exam-info-content .virtual-exam-info-message{text-align:center}}
 @media(prefers-reduced-motion:reduce){.virtual-exam-info-content .virtual-info-start-button[aria-busy="true"]::before{animation:none}}
 
+/* UMBRAL pre-exam overview: compact readiness header, neutral facts and a 60/40 review. */
+.virtual-exam-info-page{--exam-ink:#17394b;--exam-muted:#5b7180;--exam-line:#d8e2e8;--exam-surface:#fff;--exam-soft:#f5f8fa;--exam-petrol:#103447;--exam-accent:#176780;--exam-start:#e52427;--exam-start-hover:#c51d22;display:grid;width:min(100%,1320px);gap:16px;margin:0 auto;padding:18px clamp(14px,2.4vw,32px) 28px;color:var(--exam-ink)}
+.virtual-exam-info-page .virtual-exam-info-hero{gap:8px;padding:12px 18px 14px;border:1px solid #103447;border-radius:10px;background:var(--exam-petrol);box-shadow:0 3px 10px #10344712}
+.virtual-exam-info-page .virtual-info-back{min-height:30px;color:#dcebf1;font-size:13px}
+.virtual-exam-info-page .virtual-exam-info-heading{align-items:center;gap:16px}
+.virtual-exam-info-page .virtual-exam-info-heading .eyebrow{color:#a9d7e8;font-size:10px}
+.virtual-exam-info-page .virtual-exam-info-heading h1{margin:2px 0 0;font-size:clamp(23px,2.4vw,29px);line-height:1.16}
+.virtual-exam-info-page .virtual-info-state{min-height:32px;padding:5px 10px;font-size:12px}
+.virtual-exam-info-page .virtual-exam-info-facts{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.virtual-exam-info-page .virtual-exam-info-facts article{min-height:72px;padding:12px 14px;border:1px solid var(--exam-line);border-radius:9px;background:var(--exam-surface);box-shadow:0 1px 3px #17394b08;color:var(--exam-ink)}
+.virtual-exam-info-page .virtual-exam-info-facts article>svg{width:23px;height:23px;padding:2px;color:var(--exam-accent)}
+.virtual-exam-info-page .virtual-exam-info-facts article>span{color:var(--exam-muted);font-size:12px;font-weight:600}
+.virtual-exam-info-page .virtual-exam-info-facts article>strong{font-size:19px;font-variant-numeric:tabular-nums;line-height:1.2}
+.virtual-exam-info-page .virtual-exam-info-facts article>strong small{font-size:12px}
+.virtual-exam-info-page .virtual-exam-info-facts .questions,.virtual-exam-info-page .virtual-exam-info-facts .duration,.virtual-exam-info-page .virtual-exam-info-facts .attempts,.virtual-exam-info-page .virtual-exam-info-facts .score{border-color:var(--exam-line);background:var(--exam-surface);color:var(--exam-ink)}
+.virtual-exam-info-page .virtual-exam-info-content{grid-template-columns:minmax(0,3fr) minmax(260px,2fr);align-items:start;gap:14px;max-width:none}
+.virtual-exam-info-page .virtual-exam-info-main{align-content:start;gap:12px}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-section,.virtual-exam-info-page .virtual-exam-info-content .virtual-info-scoring{align-self:start;padding:15px 17px;border:1px solid var(--exam-line);border-radius:9px;background:var(--exam-surface);box-shadow:0 1px 3px #17394b08}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-section h2,.virtual-exam-info-page .virtual-exam-info-content .virtual-info-scoring h2{margin:0 0 10px;color:var(--exam-petrol);font-size:16px}
+.virtual-exam-info-page .virtual-info-dates>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.virtual-exam-info-page .virtual-info-dates p{gap:4px;padding:0;background:transparent}
+.virtual-exam-info-page .virtual-info-dates p+ p{padding-left:14px;border-left:1px solid var(--exam-line)}
+.virtual-exam-info-page .virtual-info-dates p span{color:var(--exam-muted);font-size:11px;font-weight:650;letter-spacing:.02em}
+.virtual-exam-info-page .virtual-info-dates p strong{color:var(--exam-ink);font-size:14px;line-height:1.45}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-instructions ul{display:grid;gap:8px;margin:0;padding:0;list-style:none;color:var(--exam-ink)}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-instructions li{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:8px;padding:0;font-size:13px;line-height:1.5}
+.virtual-exam-info-page .virtual-info-instructions li svg{width:17px;height:17px;margin-top:1px;fill:none;stroke:var(--exam-accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.virtual-exam-info-page .virtual-info-scoring{gap:8px}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-score-row{min-height:42px;padding:8px 10px;border:1px solid transparent;border-radius:7px;color:var(--exam-ink)}
+.virtual-exam-info-page .virtual-info-score-row span{gap:8px;font-size:13px;font-weight:650}
+.virtual-exam-info-page .virtual-info-score-row i{width:19px;height:19px;border:0;background:transparent}
+.virtual-exam-info-page .virtual-info-score-row i svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-score-row.correct{border-color:#b8dec8;background:#e9f5ed;color:#17643b}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-score-row.incorrect{border-color:#f0c4c2;background:#fff0ef;color:#a6292c}
+.virtual-exam-info-page .virtual-exam-info-content .virtual-info-score-row.blank{border-color:#dce3e8;background:#f1f4f6;color:#526470}
+.virtual-exam-info-page .virtual-info-score-row strong{font-size:15px;font-weight:750}
+.virtual-exam-info-page .virtual-info-grade-scale{gap:4px;margin-top:2px;padding-top:10px;border-color:var(--exam-line)}
+.virtual-exam-info-page .virtual-info-grade-scale small{color:var(--exam-muted);font-size:11px}
+.virtual-exam-info-page .virtual-info-grade-scale strong{color:var(--exam-petrol);font-size:19px}
+.virtual-exam-info-page .virtual-info-grade-scale span{color:var(--exam-muted);font-size:11px}
+.virtual-exam-info-page>.virtual-info-security{padding:13px 16px;border:1px solid #f0cfce;border-radius:9px;background:#fff5f4;color:#752b2e}
+.virtual-exam-info-page>.virtual-info-security h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:#a52c30;font-size:15px}
+.virtual-exam-info-page>.virtual-info-security h2 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.virtual-exam-info-page>.virtual-info-security ul{display:grid;gap:5px;margin:0;padding-left:19px}
+.virtual-exam-info-page>.virtual-info-security li{color:#73383a;font-size:12px;line-height:1.45}
+.virtual-exam-info-page .virtual-info-start-form{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:12px 0 0;border:0;border-top:1px solid var(--exam-line);border-radius:0;background:transparent;box-shadow:none}
+.virtual-exam-info-page .virtual-exam-info-message{flex:1;margin:0;color:var(--exam-muted);font-size:12px;line-height:1.45}
+.virtual-exam-info-page .virtual-info-start-button{display:inline-flex;width:auto;min-width:190px;min-height:48px;align-items:center;justify-content:center;gap:9px;padding:11px 20px;border:1px solid var(--exam-start);border-radius:8px;background:var(--exam-start);color:#fff;font:700 15px/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 2px 6px #a51b2024;transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .15s ease}
+.virtual-exam-info-page .virtual-info-start-button svg{display:block;width:18px;height:18px;flex:0 0 18px;fill:currentColor;stroke:none}
+.virtual-exam-info-page .virtual-info-start-button:hover:not(:disabled){border-color:var(--exam-start-hover);background:var(--exam-start-hover);box-shadow:0 4px 10px #a51b2030;transform:translateY(-1px)}
+.virtual-exam-info-page .virtual-info-start-button:active:not(:disabled){transform:translateY(0);box-shadow:0 1px 3px #a51b2020}
+.virtual-exam-info-page .virtual-info-start-button:focus-visible{outline:3px solid #e5242755;outline-offset:3px}
+.virtual-exam-info-page .virtual-info-start-button:disabled{border-color:#aeb9bf;background:#aeb9bf;color:#fff;box-shadow:none}
+.virtual-exam-info-page .virtual-info-start-button[aria-busy="true"]{cursor:progress}
+.virtual-exam-info-page .virtual-exam-info-message[data-state="error"],.virtual-exam-info-page .virtual-exam-info-message[data-state="warning"]{padding:10px 12px;border:1px solid #ead09a;border-radius:7px;background:#fff8e7;color:#79500f}
+@media(max-width:900px){.virtual-exam-info-page{padding:16px 18px 24px}.virtual-exam-info-page .virtual-exam-info-facts{gap:8px}.virtual-exam-info-page .virtual-exam-info-facts article{padding:10px}.virtual-exam-info-page .virtual-exam-info-content{grid-template-columns:minmax(0,3fr) minmax(230px,2fr);gap:12px}}
+@media(max-width:720px){.virtual-exam-info-page{gap:12px;padding:14px 14px 22px}.virtual-exam-info-page .virtual-exam-info-content{grid-template-columns:minmax(0,1fr)}.virtual-exam-info-page .virtual-info-scoring{grid-row:auto}.virtual-exam-info-page .virtual-exam-info-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.virtual-exam-info-page .virtual-exam-info-facts article{min-height:68px;padding:10px 12px}}
+@media(max-width:520px){.virtual-exam-info-page{gap:11px;padding:12px 11px 20px}.virtual-exam-info-page .virtual-exam-info-hero{padding:10px 13px 12px}.virtual-exam-info-page .virtual-info-back{min-height:28px;font-size:12px}.virtual-exam-info-page .virtual-exam-info-heading{align-items:center;flex-direction:row;gap:8px}.virtual-exam-info-page .virtual-exam-info-heading .eyebrow{font-size:9px}.virtual-exam-info-page .virtual-exam-info-heading h1{font-size:22px;overflow-wrap:anywhere}.virtual-exam-info-page .virtual-info-state{min-height:29px;gap:6px;padding:4px 8px;font-size:11px}.virtual-exam-info-page .virtual-info-state i{width:7px;height:7px}.virtual-exam-info-page .virtual-exam-info-facts{gap:7px}.virtual-exam-info-page .virtual-exam-info-facts article{min-height:66px;grid-template-columns:28px minmax(0,1fr);gap:1px 7px;padding:9px}.virtual-exam-info-page .virtual-exam-info-facts article>svg{width:21px;height:21px}.virtual-exam-info-page .virtual-exam-info-facts article>span{font-size:10px}.virtual-exam-info-page .virtual-exam-info-facts article>strong{font-size:17px}.virtual-exam-info-page .virtual-exam-info-facts article>strong small{font-size:10px}.virtual-exam-info-page .virtual-exam-info-content .virtual-info-section,.virtual-exam-info-page .virtual-exam-info-content .virtual-info-scoring{padding:13px}.virtual-exam-info-page .virtual-info-dates>div{gap:8px}.virtual-exam-info-page .virtual-info-dates p+ p{padding-left:8px}.virtual-exam-info-page .virtual-info-dates p strong{font-size:12px}.virtual-exam-info-page>.virtual-info-security{padding:11px 12px}.virtual-exam-info-page .virtual-info-start-form{align-items:stretch;flex-direction:column;gap:9px;padding-top:10px}.virtual-exam-info-page .virtual-info-start-button{width:100%;min-height:48px}.virtual-exam-info-page .virtual-exam-info-message{text-align:center}}
+@media(max-width:360px){.virtual-exam-info-page .virtual-exam-info-facts article{grid-template-columns:24px minmax(0,1fr);gap:1px 5px;padding:8px}.virtual-exam-info-page .virtual-exam-info-facts article>svg{width:19px;height:19px}.virtual-exam-info-page .virtual-exam-info-facts article>span{font-size:10px}.virtual-exam-info-page .virtual-exam-info-facts article>strong{font-size:16px}.virtual-exam-info-page .virtual-info-dates>div{grid-template-columns:minmax(0,1fr);gap:8px}.virtual-exam-info-page .virtual-info-dates p+ p{padding-top:7px;padding-left:0;border-top:1px solid var(--exam-line);border-left:0}}
+@media(prefers-reduced-motion:reduce){.virtual-exam-info-page .virtual-info-start-button{transition:none}.virtual-exam-info-page .virtual-info-start-button[aria-busy="true"]::before{animation:none}}
+
 /* Student exam results: academic competition, private and focused. */
 .virtual-exam-performance-page{--result-navy:#103447;--result-blue:#0e7490;--result-green:#15803d;--result-red:#dc2626;--result-slate:#64748b;--result-gold:#d4af37;--result-silver:#94a3b8;--result-bronze:#b77942;--result-canvas:#f4f7f9;--result-border:#d8e2e8;--result-ink:#183448;display:grid;gap:20px;width:100%;max-width:none;margin:0 auto;color:var(--result-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .virtual-exam-performance-heading{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:22px;min-width:0;padding:19px 24px;border-radius:10px;background:var(--result-navy);color:#fff}

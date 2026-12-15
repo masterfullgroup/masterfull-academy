@@ -154,7 +154,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-08/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-09/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -209,6 +209,8 @@ assert.match(startInfoSource,/check_virtual_exam_start/);
 assert.match(startInfoSource,/virtual-info-instructions"><h2>Instrucciones<\/h2><ul>/);
 assert.match(startInfoSource,/virtual-info-start-form/);
 assert.match(startInfoSource,/<\/aside><form class="virtual-info-start-form">[\s\S]*?data-can-start=/,"El botón debe quedar dentro del contenedor cuya distribución responsive lo controla.");
+assert.match(startInfoSource,/if\(securityPanel\)infoColumns\.after\(securityPanel\);[\s\S]*?\.after\(startForm\)/,"La seguridad y el botón de inicio se ubican debajo de las columnas principales.");
+assert.match(startInfoSource,/instructionMarkup=instructionItems\.map\(item=>`<li><svg/,"Las instrucciones mantienen iconos lineales sin dependencias externas.");
 assert.deepEqual(Array.from(context.virtualExamInstructionItems("Lee cada pregunta. Selecciona una alternativa.")),["Lee cada pregunta.","Selecciona una alternativa."]);
 assert.deepEqual(Array.from(context.virtualExamInstructionItems("• Lee la pregunta.\n- Marca una alternativa.")),["Lee la pregunta.","Marca una alternativa."]);
 const standaloneResultSource=source.slice(source.indexOf("function virtualRenderStandaloneExamResult("),source.indexOf("function virtualInfoDate("));
@@ -283,7 +285,9 @@ assert.match(styles, /@media\(max-width:900px\)\{\.virtual-student-exam-grid\{gr
 assert.match(styles, /@media\(max-width:600px\)\{\.virtual-student-exam-grid\{grid-template-columns:1fr/);
 assert.match(styles, /@media\(max-width:700px\)\{\.virtual-student-heading/);
 assert.match(styles, /#student-view:has\(#student-exams\.active\)>.dashboard-head/);
-assert.match(styles,/\.virtual-exam-info-content\{grid-template-columns:minmax\(0,1\.85fr\) minmax\(300px,1fr\)/);
+assert.match(styles,/\.virtual-exam-info-page \.virtual-exam-info-content\{grid-template-columns:minmax\(0,3fr\) minmax\(260px,2fr\)/);
+assert.match(styles,/\.virtual-exam-info-page>\.virtual-info-security\{/);
+assert.match(styles,/--exam-start:#e52427/);
 assert.match(styles,/\.virtual-exam-info-facts\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-instructions ul\{[^}]*list-style:disc/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-start-button svg\{display:block;width:18px;height:18px;flex:0 0 18px/);
