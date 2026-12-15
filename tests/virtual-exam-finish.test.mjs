@@ -24,3 +24,57 @@ assert.match(status.textContent,/volver a intentarlo/i);
 assert.equal(alerts.length,1);
 
 console.log("OK: si falla el cierre, el examen conserva las respuestas y permite reintentar");
+
+{
+  const classes=new Set();
+  const body={classList:{add(name){classes.add(name);},remove(name){classes.delete(name);}}};
+  const submit={disabled:false},answers={disabled:false,innerHTML:""},statusNode={textContent:"",dataset:{}};
+  const pdfPages={innerHTML:"contenido"},pdfDownload={disabled:false};
+  const button={handler:null,addEventListener(_name,handler){this.handler=handler;}};
+  const resultContent={innerHTML:"",querySelector(selector){return selector==="#virtual-exam-final-return"?button:null;}};
+  const shown=[],clearedIntervals=[],clearedTimeouts=[],stored=new Map();
+  const doc={body,visibilityState:"visible",fullscreenElement:null,onvisibilitychange(){},onfullscreenchange(){},querySelector(selector){return ({"#virtual-exam-submit":submit,"#virtual-exam-save-status":statusNode,"#virtual-pdf-pages":pdfPages,"#virtual-pdf-download":pdfDownload,"#virtual-exam-result-content":resultContent})[selector]||null;},querySelectorAll(selector){return selector==="#virtual-exam-answer-list button"?[answers]:[];}};
+  const win={onblur(){},onpagehide(){},ononline(){},addEventListener(){}};
+  let nextTimer=100;
+  const resultContext={document:doc,window:win,navigator:{onLine:true},currentUser:{id:"student-1"},console:{warn(){},error(){}},
+    setTimeout(){return nextTimer++;},clearTimeout(id){clearedTimeouts.push(id);},clearInterval(id){clearedIntervals.push(id);},setInterval(){return 1;},
+    localStorage:{getItem(){return "[]";},removeItem(){}},sessionStorage:{getItem(key){return stored.get(key)||null;},setItem(key,value){stored.set(key,value);},removeItem(key){stored.delete(key);}},
+    show(id){shown.push(id);},esc:value=>String(value??""),translateError:error=>error?.message||"error",virtualFlushPending:async()=>{},
+    virtualReleaseScreenWakeLock:async()=>{},renderVirtualExamStudentPage(){shown.push("student-exams-list");},IntersectionObserver:class{},URL:{},Blob:class{},File:class{},DataTransfer:class{}};
+  vm.createContext(resultContext);vm.runInContext(source,resultContext);
+  resultContext.renderVirtualExamStudentPage=()=>shown.push("student-exams-list");
+  resultContext.sb={rpc:async name=>name==="finish_virtual_exam"?{data:{attempt_id:"attempt-real",status:"submitted",grade:17.5,correct:14,incorrect:3,blank:3,completion_reason:"Entregado",finished_at:"2026-12-14T12:00:00Z"},error:null}:{data:null,error:null}};
+  vm.runInContext('activeVirtualExam={attempt:{attempt_id:"attempt-real"},exam:{id:"exam-real",title:"Examen UMBRAL",grade_scale:20,publish_results:true,show_answer_key:false}};virtualTimer=11;virtualHeartbeat=12;virtualSaveTimer=13;virtualFlushPending=async()=>{}',resultContext);
+  assert.equal(await resultContext.virtualFinishStudentExam("submitted","Entregado"),true,"La vista solo cambia tras confirmación de cierre del servidor.");
+  assert.deepEqual(shown,["virtual-exam-result-view"]);
+  assert.match(resultContent.innerHTML,/Examen UMBRAL/);
+  assert.match(resultContent.innerHTML,/Examen finalizado/);
+  assert.match(resultContent.innerHTML,/17\.5/);
+  assert.match(resultContent.innerHTML,/14/);
+  assert.match(resultContent.innerHTML,/class="incorrect"/);
+  assert.match(resultContent.innerHTML,/class="blank"/);
+  assert.doesNotMatch(resultContent.innerHTML,/Finalizar examen|EVALUACIÓN EN CURSO|TIEMPO RESTANTE|Ficha digital|PDF/);
+  assert.equal(answers.innerHTML,"","El resultado no se debe insertar en la ficha de respuestas.");
+  assert.equal(doc.onvisibilitychange,null);
+  assert.equal(doc.onfullscreenchange,null);
+  assert.equal(win.onblur,null);
+  assert.equal(win.onpagehide,null);
+  assert.equal(win.ononline,null);
+  assert.deepEqual([...new Set(clearedIntervals)],[11,12]);
+  assert.ok(clearedTimeouts.includes(13));
+  assert.equal(vm.runInContext("activeVirtualExam",resultContext),null);
+  assert.equal(classes.has("virtual-exam-result-mode"),true);
+  assert.ok(stored.has("masterfull_virtual_exam_last_result"),"Debe guardar una referencia al resultado para restaurarlo tras actualizar.");
+  vm.runInContext('virtualStudentExams=[{id:"exam-real",title:"Examen UMBRAL",grade_scale:20}];virtualStudentAttempts=[{id:"attempt-real",exam_id:"exam-real",status:"submitted",grade:17.5,correct_count:14,incorrect_count:3,blank_count:3,publish_results:true}]',resultContext);
+  assert.equal(resultContext.virtualRestoreLastExamResult(),true,"Al recargar, se restaura el resultado desde el historial confirmado por Supabase.");
+  assert.match(resultContent.innerHTML,/17\.5/);
+  button.handler();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(stored.has("masterfull_virtual_exam_last_result"),false,"Volver a exámenes debe cerrar la vista persistida.");
+  assert.ok(shown.includes("student-exams-list"));
+}
+
+assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/id="virtual-exam-result-view"/);
+assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/body\.virtual-exam-result-mode>main\{[^}]*place-items:center/);
+
+console.log("OK: cierre confirmado muestra resultados aislados, detiene vigilancia y se restaura tras recargar");
