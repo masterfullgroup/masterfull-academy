@@ -78,7 +78,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-09/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-10/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -118,7 +118,19 @@ assert.doesNotMatch(pdfAmbiguityMigration, /trim\(pdf_path\)/, "La función no d
 const studentListing = context.virtualStudentCard({ id: "exam-1", title: "Prueba de Física", description: "Evaluación", question_count: 20, duration_minutes: 45, grade_scale: 20, allow_download_after: false }, { id: "attempt-1", attempt_number: 1, status: "submitted", publish_results: true, show_answer_key: true, grade: 18, correct_count: 18, incorrect_count: 1, blank_count: 1, completion_reason: "submitted" }, "finished");
 assert.match(studentListing, /18 \/ 20/);
 assert.match(studentListing, /class="correct"><strong>18<\/strong><small>Correctas/);
-assert.match(studentListing, /data-virtual-review="attempt-1"/);
+assert.doesNotMatch(studentListing, /data-virtual-review|data-virtual-pdf/);
+assert.match(studentListing, /Tiempo empleado/);
+const studentCardSource=source.slice(source.indexOf("function virtualStudentCard("),source.indexOf("async function virtualStartStudentExam("));
+assert.doesNotMatch(studentCardSource,/data-virtual-review|data-virtual-pdf|Descargar PDF|Ver respuestas/);
+assert.match(studentCardSource,/virtualFormatExamElapsedTime\(elapsed\)/);
+const startInfoSource=source.slice(source.indexOf("async function renderVirtualExamInfoPage("),source.indexOf("function virtualAppendStudentGrades("));
+assert.doesNotMatch(startInfoSource,/virtual-exam-accept-conditions|virtual-info-accept|Recomendaciones técnicas|Resumen de la evaluación/);
+assert.match(startInfoSource,/data-can-start="\$\{canStart\}"/);
+assert.match(startInfoSource,/check_virtual_exam_start/);
+const standaloneResultSource=source.slice(source.indexOf("function virtualRenderStandaloneExamResult("),source.indexOf("function virtualInfoDate("));
+assert.match(standaloneResultSource,/data-virtual-review/);
+assert.match(standaloneResultSource,/data-virtual-pdf/);
+assert.match(standaloneResultSource,/virtual-exam-final-meta/);
 assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /aún no publica los resultados/);
 assert.doesNotMatch(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /data-virtual-review/);
 assert.match(context.virtualExamCompletionLabel("tab_change"), /cambio de pestaña/i);
@@ -136,6 +148,7 @@ assert.deepEqual(Array.from(context.virtualExamSecurityRules({end_on_tab_change:
   "No está permitido rendir el examen simultáneamente desde otros dispositivos o sesiones."
 ]);
 assert.equal(context.virtualExamPoints(-0.25,"negative"),"−0.25");
+assert.equal(context.virtualExamPoints(1.25,"negative"),"+1.25","El signo de configuración determina si la respuesta incorrecta bonifica o penaliza.");
 assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /pendiente de cierre/);
 assert.match(source, /setInterval\(\(\)=>\{if\(!document\.hidden/);
 assert.match(source, /show_answer_key/);

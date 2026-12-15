@@ -31,7 +31,7 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   const submit={disabled:false},answers={disabled:false,innerHTML:""},statusNode={textContent:"",dataset:{}};
   const pdfPages={innerHTML:"contenido"},pdfDownload={disabled:false};
   const button={handler:null,addEventListener(_name,handler){this.handler=handler;}};
-  const resultContent={innerHTML:"",querySelector(selector){return selector==="#virtual-exam-final-return"?button:null;}};
+  const resultContent={innerHTML:"",querySelector(selector){return selector==="#virtual-exam-final-return"?button:null;},querySelectorAll(){return [];}};
   const shown=[],clearedIntervals=[],clearedTimeouts=[],stored=new Map();
   const doc={body,visibilityState:"visible",fullscreenElement:null,onvisibilitychange(){},onfullscreenchange(){},querySelector(selector){return ({"#virtual-exam-submit":submit,"#virtual-exam-save-status":statusNode,"#virtual-pdf-pages":pdfPages,"#virtual-pdf-download":pdfDownload,"#virtual-exam-result-content":resultContent})[selector]||null;},querySelectorAll(selector){return selector==="#virtual-exam-answer-list button"?[answers]:[];}};
   const win={onblur(){},onpagehide(){},ononline(){},addEventListener(){}};
@@ -39,11 +39,11 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   const resultContext={document:doc,window:win,navigator:{onLine:true},currentUser:{id:"student-1"},console:{warn(){},error(){}},
     setTimeout(){return nextTimer++;},clearTimeout(id){clearedTimeouts.push(id);},clearInterval(id){clearedIntervals.push(id);},setInterval(){return 1;},
     localStorage:{getItem(){return "[]";},removeItem(){}},sessionStorage:{getItem(key){return stored.get(key)||null;},setItem(key,value){stored.set(key,value);},removeItem(key){stored.delete(key);}},
-    show(id){shown.push(id);},esc:value=>String(value??""),translateError:error=>error?.message||"error",virtualFlushPending:async()=>{},
+    show(id){shown.push(id);},alert(){},esc:value=>String(value??""),translateError:error=>error?.message||"error",virtualFlushPending:async()=>{},
     virtualReleaseScreenWakeLock:async()=>{},renderVirtualExamStudentPage(){shown.push("student-exams-list");},IntersectionObserver:class{},URL:{},Blob:class{},File:class{},DataTransfer:class{}};
   vm.createContext(resultContext);vm.runInContext(source,resultContext);
   resultContext.renderVirtualExamStudentPage=()=>shown.push("student-exams-list");
-  let serverFinish={attempt_id:"attempt-real",status:"submitted",grade:17.5,correct:14,incorrect:3,blank:3,completion_reason:"Entregado",finished_at:"2026-12-14T13:02:03Z"};
+  let serverFinish={attempt_id:"attempt-real",attempt_number:1,status:"submitted",grade:17.5,correct:14,incorrect:3,blank:3,completion_reason:"Entregado",finished_at:"2026-12-14T13:02:03Z"};
   resultContext.sb={rpc:async name=>name==="finish_virtual_exam"?{data:serverFinish,error:null}:{data:null,error:null}};
   vm.runInContext('activeVirtualExam={attempt:{attempt_id:"attempt-real",started_at:"2026-12-14T12:00:00Z"},exam:{id:"exam-real",title:"Examen UMBRAL",grade_scale:20,publish_results:true,show_answer_key:false}};virtualTimer=11;virtualHeartbeat=12;virtualSaveTimer=13;virtualFlushPending=async()=>{}',resultContext);
   assert.equal(await resultContext.virtualFinishStudentExam("submitted","Entregado"),true,"La vista solo cambia tras confirmación de cierre del servidor.");
@@ -56,7 +56,10 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   assert.match(resultContent.innerHTML,/14/);
   assert.match(resultContent.innerHTML,/class="incorrect"/);
   assert.match(resultContent.innerHTML,/class="blank"/);
-  assert.doesNotMatch(resultContent.innerHTML,/Finalizar examen|EVALUACIÓN EN CURSO|TIEMPO RESTANTE|Ficha digital|PDF/);
+  assert.doesNotMatch(resultContent.innerHTML,/Finalizar examen|EVALUACIÓN EN CURSO|TIEMPO RESTANTE|Ficha digital/);
+  assert.match(resultContent.innerHTML,/Finalizado/);
+  assert.match(resultContent.innerHTML,/Intento/);
+  assert.match(resultContent.innerHTML,/Motivo/);
   assert.ok(resultContent.innerHTML.indexOf("class=\"virtual-exam-final-score\"")<resultContent.innerHTML.indexOf("class=\"virtual-exam-final-time\"")&&resultContent.innerHTML.indexOf("class=\"virtual-exam-final-time\"")<resultContent.innerHTML.indexOf("class=\"virtual-exam-final-counts\""),"El tiempo debe ir entre el puntaje y las estadísticas.");
   assert.equal(answers.innerHTML,"","El resultado no se debe insertar en la ficha de respuestas.");
   assert.equal(doc.onvisibilitychange,null);
@@ -69,7 +72,7 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   assert.equal(vm.runInContext("activeVirtualExam",resultContext),null);
   assert.equal(classes.has("virtual-exam-result-mode"),true);
   assert.ok(stored.has("masterfull_virtual_exam_last_result"),"Debe guardar una referencia al resultado para restaurarlo tras actualizar.");
-  vm.runInContext('virtualStudentExams=[{id:"exam-real",title:"Examen UMBRAL",grade_scale:20}];virtualStudentAttempts=[{id:"attempt-real",exam_id:"exam-real",status:"submitted",started_at:"2026-12-14T12:00:00Z",finished_at:"2026-12-14T13:02:03Z",elapsed_seconds:3723,grade:17.5,correct_count:14,incorrect_count:3,blank_count:3,publish_results:true}]',resultContext);
+  vm.runInContext('virtualStudentExams=[{id:"exam-real",title:"Examen UMBRAL",grade_scale:20}];virtualStudentAttempts=[{id:"attempt-real",exam_id:"exam-real",attempt_number:1,status:"submitted",started_at:"2026-12-14T12:00:00Z",finished_at:"2026-12-14T13:02:03Z",completion_reason:"Entregado",elapsed_seconds:3723,grade:17.5,correct_count:14,incorrect_count:3,blank_count:3,publish_results:true}]',resultContext);
   assert.equal(resultContext.virtualRestoreLastExamResult(),true,"Al recargar, se restaura el resultado desde el historial confirmado por Supabase.");
   assert.match(resultContent.innerHTML,/17\.5/);
   assert.match(resultContent.innerHTML,/01:02:03/);
