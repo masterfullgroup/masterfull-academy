@@ -94,7 +94,7 @@ function virtualExamOperationError(error) {
   const message=String(error?.message||"").trim();
   if(!message)return translateError(error);
   const normalized=message.toLowerCase();
-  if(normalized.includes("no se puede eliminar un examen con intentos"))return "Falta aplicar en Supabase la migración del borrado definitivo confirmado. El historial sigue intacto.";
+  if(normalized.includes("historial protegido")||normalized.includes("intentos y resultados históricos"))return "Este examen tiene historial académico o de seguridad. No se borró ningún dato; archívalo para conservarlo.";
   if(normalized.includes("sesión no válida")||normalized.includes("session is not valid"))return "Tu sesión venció. Vuelve a iniciar sesión y reintenta la eliminación.";
   if(normalized.includes("examen no encontrado"))return "No se encontró el examen o ya fue eliminado. Actualiza la lista.";
   if(normalized.includes("no eres el propietario"))return "Este examen pertenece a otra cuenta de profesor; no se eliminó ningún dato.";
@@ -104,7 +104,7 @@ function virtualExamOperationError(error) {
   if(normalized.includes("function public.delete_virtual_exam"))return "Supabase aún no habilitó el permiso de borrado para esta versión. Vuelve a cargar la página cuando termine la migración.";
   if(normalized.includes("permission denied")||normalized.includes("row-level security"))return "Supabase bloqueó el acceso al PDF o a sus registros relacionados. No se confirmó el borrado.";
   if(normalized.includes("cierra los intentos activos antes de archivar"))return "Hay estudiantes rindiendo este examen. Espera a que terminen sus intentos antes de archivarlo.";
-  if(normalized.includes("examen no autorizado")||error?.code==="42501")return "Supabase rechazó la solicitud. No se confirmó el borrado; revisa que hayas iniciado sesión con la cuenta propietaria del examen.";
+  if(normalized.includes("examen no autorizado")||error?.code==="42501")return "Supabase denegó la operación. No se borró el examen; revisa el rol y los permisos indicados en el registro técnico.";
   if(error?.code==="23503")return "Hay registros relacionados que impiden completar la operación. El historial se conservó.";
   if(error?.code==="55000")return message;
   if(normalized.includes("row-level security")||normalized.includes("permission denied"))return "Supabase denegó el acceso al guardar. Revisa los permisos del profesor.";
@@ -120,11 +120,72 @@ function virtualShowTeacherToast(message,tone="success"){
   const toast=document.createElement("div");toast.className=`virtual-teacher-toast ${tone}`;toast.setAttribute("role",tone==="error"?"alert":"status");toast.textContent=message;host.append(toast);setTimeout(()=>toast.remove(),5000);
 }
 
+function virtualLogSupabaseFailure(operation,error,context={}){
+  console.error(`Supabase ${operation}:`,{
+    ...context,
+    user_id:currentUser?.id||null,
+    role:currentUser?.role||null,
+    http_status:error?.status??error?.statusCode??null,
+    code:error?.code??null,
+    message:error?.message??String(error??""),
+    details:error?.details??null,
+    hint:error?.hint??null
+  });
+}
+
+function virtualStoragePathParts(path){const parts=String(path||"").split("/").filter(Boolean);return {folder:parts.slice(0,-1).join("/"),file:parts.at(-1)||""};}
+
+async function virtualStorageObjectExists(path){
+  if(!path)return false;
+  const {folder,file}=virtualStoragePathParts(path);if(!file)return false;
+  const {data,error}=await sb.storage.from(VIRTUAL_EXAM_BUCKET).list(folder,{limit:100,search:file});
+  if(error)throw error;
+  return (data||[]).some(item=>item.name===file);
+}
+
+async function virtualProcessExamPdfCleanup(job,{quiet=false}={}){
+  try{
+    let exists=await virtualStorageObjectExists(job.pdf_path);
+    if(exists){
+      const {data,error}=await sb.storage.from(VIRTUAL_EXAM_BUCKET).remove([job.pdf_path]);
+      if(error)throw error;
+      exists=await virtualStorageObjectExists(job.pdf_path);
+      if(exists)throw Object.assign(new Error("Storage confirmó la solicitud, pero el PDF todavía aparece en el bucket."),{code:"STORAGE_DELETE_UNCONFIRMED"});
+      console.info("Supabase Storage PDF removal confirmed:",{job_id:job.job_id,pdf_path:job.pdf_path,removed:data?.length??0});
+    }
+    const {data:completion,error:completionError}=await sb.rpc("finish_virtual_exam_pdf_cleanup",{target_job_id:job.job_id,storage_removed:true});
+    if(completionError)throw completionError;
+    return {status:completion?.status||"completed"};
+  }catch(error){
+    virtualLogSupabaseFailure("Storage PDF cleanup",error,{job_id:job.job_id,pdf_path:job.pdf_path});
+    try{
+      const {data:completion,error:completionError}=await sb.rpc("finish_virtual_exam_pdf_cleanup",{target_job_id:job.job_id,storage_removed:false});
+      if(completionError)throw completionError;
+      if(completion?.status==="retained_shared")return {status:"retained_shared"};
+    }catch(completionError){virtualLogSupabaseFailure("complete shared PDF cleanup",completionError,{job_id:job.job_id,pdf_path:job.pdf_path});}
+    try{
+      const {error:recordError}=await sb.rpc("record_virtual_exam_pdf_cleanup_failure",{
+        target_job_id:job.job_id,error_code:error?.code??null,error_message:error?.message??String(error),
+        error_details:error?.details??null,error_hint:error?.hint??null
+      });
+      if(recordError)virtualLogSupabaseFailure("record PDF cleanup failure",recordError,{job_id:job.job_id,pdf_path:job.pdf_path});
+    }catch(recordError){virtualLogSupabaseFailure("record PDF cleanup failure",recordError,{job_id:job.job_id,pdf_path:job.pdf_path});}
+    if(!quiet)virtualShowTeacherToast("El examen se eliminó, pero su PDF quedó pendiente de limpieza. El sistema volverá a intentarlo.","warning");
+    return {status:"pending",error};
+  }
+}
+
+async function virtualRetryPendingExamPdfCleanups(){
+  const {data:jobs,error}=await sb.rpc("list_virtual_exam_pdf_cleanup_jobs");
+  if(error){virtualLogSupabaseFailure("list pending PDF cleanup jobs",error);return;}
+  for(const job of jobs||[])await virtualProcessExamPdfCleanup({job_id:job.job_id,pdf_path:job.pdf_path},{quiet:true});
+}
+
 function virtualConfirmTeacherAction({kind,exam,onConfirm}){
   document.querySelector("#virtual-exam-confirm-dialog")?.remove();
   const dialog=document.createElement("dialog");dialog.id="virtual-exam-confirm-dialog";dialog.className="virtual-admin-dialog";
-  const title=kind==="restore"?"¿Restaurar examen?":"¿Archivar examen?",description=kind==="restore"?"El examen volverá a estar disponible según sus fechas y configuración de acceso.":"El examen dejará de estar disponible para nuevos intentos. Sus participantes, respuestas y resultados históricos se conservarán.",action=kind==="restore"?"Restaurar examen":"Archivar examen";
-  dialog.innerHTML=`<form method="dialog" class="virtual-admin-dialog-card"><header><span class="virtual-confirm-icon">${virtualAdminIcon("archive")}</span><button class="virtual-dialog-close" value="cancel" aria-label="Cerrar" type="submit">×</button></header><h2>${title}</h2><p class="virtual-confirm-exam-name">${esc(exam.title)}</p><p class="virtual-confirm-copy">${description}</p><p class="virtual-dialog-error" role="alert" hidden></p><footer><button class="btn secondary" value="cancel" type="submit">Cancelar</button><button class="btn primary" type="button" data-confirm-action>${action}</button></footer></form>`;
+  const deleting=kind==="delete",restoring=kind==="restore",title=deleting?"¿Eliminar examen?":restoring?"¿Restaurar examen?":"¿Archivar examen?",description=deleting?"Se eliminará el registro solo si no conserva intentos, resultados ni incidencias. El PDF se retirará mediante Storage únicamente si ningún otro examen lo utiliza; si Storage falla, la limpieza quedará pendiente para reintentarse.":restoring?"El examen volverá a estar disponible según sus fechas y configuración de acceso.":"El examen dejará de estar disponible para nuevos intentos. Sus participantes, respuestas y resultados históricos se conservarán.",action=deleting?"Eliminar examen":restoring?"Restaurar examen":"Archivar examen";
+  dialog.innerHTML=`<form method="dialog" class="virtual-admin-dialog-card"><header><span class="virtual-confirm-icon">${virtualAdminIcon(deleting?"trash":"archive")}</span><button class="virtual-dialog-close" value="cancel" aria-label="Cerrar" type="submit">×</button></header><h2>${title}</h2><p class="virtual-confirm-exam-name">${esc(exam.title)}</p><p class="virtual-confirm-copy">${description}</p><p class="virtual-dialog-error" role="alert" hidden></p><footer><button class="btn secondary" value="cancel" type="submit">Cancelar</button><button class="btn primary" type="button" data-confirm-action>${action}</button></footer></form>`;
   document.body.append(dialog);dialog.showModal();
   dialog.querySelector("[data-confirm-action]")?.addEventListener("click",async event=>{if(virtualExamActionBusy)return;const button=event.currentTarget,errorNode=dialog.querySelector(".virtual-dialog-error");virtualExamActionBusy=true;button.disabled=true;button.setAttribute("aria-busy","true");button.innerHTML=`<span class="virtual-button-spinner" aria-hidden="true"></span> Procesando…`;try{await onConfirm();dialog.close();}catch(error){console.error("Acción administrativa de examen:",error);errorNode.hidden=false;errorNode.textContent=virtualExamOperationError(error);button.disabled=false;button.removeAttribute("aria-busy");button.textContent=action;}finally{virtualExamActionBusy=false;}});
   dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});dialog.addEventListener("close",()=>dialog.remove(),{once:true});return dialog;
@@ -147,14 +208,14 @@ function renderVirtualExamTeacherPage() {
     <div id="virtual-exam-editor-page" class="hidden"></div>
     <div id="virtual-exam-results-page" class="hidden"></div>
   </section>`;
-  virtualLoadTeacherExams().catch(error => virtualSetStatus("#virtual-exam-list-status", `No se pudieron cargar los exámenes. ${translateError(error)}`, "error"));
+  virtualLoadTeacherExams().then(()=>virtualRetryPendingExamPdfCleanups()).catch(error => virtualSetStatus("#virtual-exam-list-status", `No se pudieron cargar los exámenes. ${translateError(error)}`, "error"));
   root.querySelector("#virtual-create-exam-button")?.addEventListener("click",virtualOpenCreateExam);
   root.querySelector("#virtual-exam-sort")?.addEventListener("change",virtualFilterExamCards);
 }
 
 async function virtualLoadTeacherExams() {
   if (!sb || currentUser?.role !== "teacher") return;
-  const { data, error } = await sb.from("virtual_exams").select("id, title, description, pdf_path, question_count, option_count, duration_minutes, opens_at, closes_at, attempts_allowed, published, published_at, archived, publish_results, allow_download_before, allow_download_during, allow_download_after, created_at").is("course_id",null).order("created_at", { ascending:false });
+  const { data, error } = await sb.from("virtual_exams").select("id, teacher_id, title, description, pdf_path, question_count, option_count, duration_minutes, opens_at, closes_at, attempts_allowed, published, published_at, archived, publish_results, allow_download_before, allow_download_during, allow_download_after, created_at").is("course_id",null).order("created_at", { ascending:false });
   if (error) throw error;
   virtualTeacherExams = data || [];
   const root = document.querySelector("#virtual-exams-panel");
@@ -243,6 +304,29 @@ async function virtualArchiveExam(examId,archived,confirmed=false){
   if(!confirmed){virtualConfirmTeacherAction({kind:archived?"archive":"restore",exam,onConfirm:()=>virtualArchiveExam(examId,archived,true)});return;}
   const {error}=await sb.rpc("archive_virtual_exam",{target_exam_id:examId,target_archived:archived});if(error)throw error;
   await virtualLoadTeacherExams();virtualShowTeacherToast(archived?"Examen archivado. Su historial académico se conservó.":"Examen restaurado correctamente.");
+}
+
+async function virtualDeleteExam(examId,confirmed=false){
+  if(virtualExamDeleteBusy)return;
+  const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
+  if(!confirmed){virtualConfirmTeacherAction({kind:"delete",exam,onConfirm:()=>virtualDeleteExam(examId,true)});return;}
+  virtualExamDeleteBusy=true;
+  try{
+    const {data:result,error}=await sb.rpc("delete_virtual_exam",{target_exam_id:examId});
+    if(error)throw error;
+    if(!result?.deleted||result.exam_id!==examId)throw Object.assign(new Error("La base de datos no confirmó la eliminación del registro."),{code:"DELETE_NOT_CONFIRMED"});
+    console.info("Supabase exam deletion confirmed:",{exam_id:examId,user_id:currentUser?.id||null,role:currentUser?.role||null,owner_id:exam.teacher_id||null,records:result});
+    let refreshConfirmed=false;
+    try{await virtualLoadTeacherExams();refreshConfirmed=!virtualTeacherExams.some(item=>item.id===examId);if(!refreshConfirmed)throw new Error("El examen todavía aparece en la lista después de la confirmación del servidor.");}
+    catch(refreshError){virtualLogSupabaseFailure("refresh after confirmed exam deletion",refreshError,{exam_id:examId,owner_id:exam.teacher_id||null});}
+    let cleanupStatus=result.pdf_shared?"retained_shared":"none";
+    if(result.pdf_cleanup_job_id){const cleanup=await virtualProcessExamPdfCleanup({job_id:result.pdf_cleanup_job_id,pdf_path:result.pdf_path});cleanupStatus=cleanup.status;}
+    if(cleanupStatus==="pending")return;
+    const message=cleanupStatus==="retained_shared"?"El examen se eliminó. El PDF se conservó porque lo utiliza otro examen.":"Examen eliminado correctamente.";
+    virtualShowTeacherToast(refreshConfirmed?message:`${message} Actualiza la página si la lista no se refrescó.`,cleanupStatus==="retained_shared"?"info":"success");
+    if(!refreshConfirmed)await virtualLoadTeacherExams().catch(error=>virtualLogSupabaseFailure("retry list refresh after confirmed deletion",error,{exam_id:examId}));
+  }catch(error){virtualLogSupabaseFailure("delete_virtual_exam RPC",error,{exam_id:examId,owner_id:exam.teacher_id||null});throw error;}
+  finally{virtualExamDeleteBusy=false;}
 }
 
 async function virtualAuthorizeRetry(examId,studentId){

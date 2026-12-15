@@ -64,19 +64,37 @@ assert.match(source, /data-exam-page/, "La lista administrativa ofrece paginaci�
 assert.match(source, /data-exam-archived/, "Los indicadores incluyen archivados.");
 assert.match(source, /function virtualConfirmTeacherAction\(/, "Las operaciones sensibles usan diálogo de confirmación.");
 assert.match(source, /function virtualShowTeacherToast\(/, "Las operaciones administrativas notifican su resultado.");
-assert.equal(context.virtualExamOperationError({ code: "55000", message: "No se puede eliminar un examen con intentos; archívalo para conservar su historial." }), "Falta aplicar en Supabase la migración del borrado definitivo confirmado. El historial sigue intacto.");
-assert.equal(context.virtualExamOperationError({ code: "42501", message: "Examen no autorizado." }), "Supabase rechazó la solicitud. No se confirmó el borrado; revisa que hayas iniciado sesión con la cuenta propietaria del examen.");
+assert.equal(context.virtualExamOperationError({ code: "55000", message: "El examen conserva historial protegido (4 intentos, 0 incidencias y 0 autorizaciones). Archívalo para conservar esos registros." }), "Este examen tiene historial académico o de seguridad. No se borró ningún dato; archívalo para conservarlo.");
+assert.equal(context.virtualExamOperationError({ code: "42501", message: "Examen no autorizado." }), "Supabase denegó la operación. No se borró el examen; revisa el rol y los permisos indicados en el registro técnico.");
 assert.equal(context.virtualExamOperationError({ code: "42501", message: "No eres el propietario de este examen." }), "Este examen pertenece a otra cuenta de profesor; no se eliminó ningún dato.");
 assert.equal(context.virtualExamOperationError({ code: "28000", message: "Sesión no válida. Inicia sesión y vuelve a intentarlo." }), "Tu sesión venció. Vuelve a iniciar sesión y reintenta la eliminación.");
 assert.doesNotMatch(source,/virtual-delete-confirm-word|Escribe <strong>ELIMINAR<\/strong>/,"El borrado directo no debe pedir una palabra de confirmación.");
 const directDeleteSource=source.slice(source.indexOf("async function virtualDeleteExam("),source.indexOf("function virtualOpenExamActionMenu("));
 assert.match(directDeleteSource,/sb\.rpc\("delete_virtual_exam"/);
-assert.doesNotMatch(directDeleteSource,/virtualConfirmTeacherAction/,"Pulsar Eliminar debe ejecutar el borrado directamente.");
+assert.match(directDeleteSource,/virtualConfirmTeacherAction/,"La eliminación definitiva requiere una confirmación explícita.");
 assert.match(deleteDiagnosticsMigration,/No eres el propietario de este examen/);
 const adminDeleteMigration=readFileSync(new URL("../supabase/migrations/20261215020000_allow_admin_virtual_exam_deletion.sql",import.meta.url),"utf8");
 assert.match(adminDeleteMigration,/select p\.role into caller_role/);
 assert.match(adminDeleteMigration,/if caller_role = 'admin' then[\s\S]*?elsif not public\.is_teacher\(\)[\s\S]*?elsif e\.teacher_id is distinct from auth\.uid\(\)/,"Los administradores pueden gestionar exámenes de otros profesores y los profesores solo los suyos.");
 assert.doesNotMatch(adminDeleteMigration,/is_teacher\(auth\.uid\(\)\)/,"La función de rol usa la firma existente sin parámetros.");
+const storageDeletionMigration=readFileSync(new URL("../supabase/migrations/20261215030000_secure_virtual_exam_pdf_deletion.sql",import.meta.url),"utf8");
+const safeDeleteFunction=storageDeletionMigration.match(/create function public\.delete_virtual_exam[\s\S]*?\n\$\$;/)?.[0]||"";
+assert.ok(safeDeleteFunction);
+assert.doesNotMatch(safeDeleteFunction,/delete\s+from\s+storage\.objects/i,"La función SQL no debe eliminar archivos directamente de Storage.");
+assert.doesNotMatch(safeDeleteFunction,/delete\s+from\s+public\.virtual_exam_attempts/i,"El borrado debe conservar el historial académico.");
+assert.match(safeDeleteFunction,/El examen conserva historial protegido[\s\S]*?Archívalo para conservar esos registros/);
+assert.match(safeDeleteFunction,/pg_advisory_xact_lock[\s\S]*?pdf_is_shared/);
+assert.match(safeDeleteFunction,/virtual_exam_pdf_cleanup_jobs[\s\S]*?pdf_shared/);
+assert.match(storageDeletionMigration,/create policy virtual_exam_pdf_cleanup_delete on storage\.objects[\s\S]*?for delete to authenticated/);
+assert.match(storageDeletionMigration,/create policy virtual_exam_pdf_cleanup_select on storage\.objects[\s\S]*?for select to authenticated/);
+assert.match(storageDeletionMigration,/finish_virtual_exam_pdf_cleanup/);
+assert.match(storageDeletionMigration,/record_virtual_exam_pdf_cleanup_failure/);
+assert.match(storageDeletionMigration,/prevent_reuse_of_pending_exam_pdf/);
+assert.match(source,/\.from\(VIRTUAL_EXAM_BUCKET\)\.remove\(\[job\.pdf_path\]\)/,"El frontend elimina archivos mediante la API de Storage.");
+assert.match(source,/list_virtual_exam_pdf_cleanup_jobs/);
+assert.match(source,/http_status:error\?\.status/);
+assert.match(source,/details:error\?\.details/);
+assert.match(source,/hint:error\?\.hint/);
 assert.match(source, /\.is\("course_id",null\)/);
 assert.match(source, /Seleccionar todos los estudiantes autorizados/);
 assert.match(source, /set_independent_virtual_exam_assignments/);
@@ -116,7 +134,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-04/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-05/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -249,5 +267,25 @@ assert.match(styles,/\.virtual-exam-info-content\{grid-template-columns:minmax\(
 assert.match(styles,/\.virtual-exam-info-facts\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-instructions ul\{[^}]*list-style:disc/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-start-button svg\{display:block;width:18px;height:18px;flex:0 0 18px/);
+
+{
+  const storageCalls=[],rpcCalls=[];let fileExists=true;
+  context.currentUser={id:"teacher-test",role:"teacher"};
+  context.sb={
+    storage:{from(bucket){assert.equal(bucket,"virtual-exam-pdfs");return {
+      async list(folder,options){storageCalls.push(["list",folder,options]);return {data:fileExists?[{name:"test.pdf"}]:[],error:null};},
+      async remove(paths){storageCalls.push(["remove",paths]);fileExists=false;return {data:[{name:"test.pdf"}],error:null};}
+    };}},
+    async rpc(name,args){rpcCalls.push([name,args]);return {data:{status:"completed"},error:null};}
+  };
+  const cleanup=await context.virtualProcessExamPdfCleanup({job_id:"job-test",pdf_path:"teacher-test/test.pdf"},{quiet:true});
+  assert.equal(cleanup.status,"completed");
+  assert.equal(
+    JSON.stringify(storageCalls.filter(([operation])=>operation==="remove")),
+    JSON.stringify([["remove",["teacher-test/test.pdf"]]]),
+    "El PDF se elimina a través de la API oficial de Storage."
+  );
+  assert.equal(rpcCalls.at(-1)[0],"finish_virtual_exam_pdf_cleanup","El trabajo solo se completa después de confirmar la ausencia del archivo.");
+}
 
 console.log("Exámenes virtuales: claves, RLS y flujo independiente de cursos validados.");
