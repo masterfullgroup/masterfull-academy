@@ -274,6 +274,16 @@ assert.equal(context.virtualExamCompletionLabel("fullscreen_exit"), "Cerrado por
 assert.equal(context.virtualExamCompletionLabel("timeout"), "Tiempo agotado");
 assert.equal(context.virtualExamCompletionLabel("manual_submit"), "Entregado por ti");
 assert.doesNotMatch(context.virtualExamCompletionLabel("tab_change"), /fraude/i);
+assert.equal(context.virtualExamStatusLabel("submitted"), "Entregado");
+assert.equal(context.virtualExamStatusLabel("terminated"), "Finalizado");
+assert.equal(context.virtualExamStatusLabel("active"), "En curso");
+assert.equal(context.virtualExamStatusLabel("unexpected"), "Estado no disponible", "Los códigos desconocidos tampoco deben mostrarse en inglés.");
+assert.equal(context.virtualExamIncidentLabel("focus_loss"), "Cambio de ventana");
+assert.equal(context.virtualExamIncidentLabel("tab_change"), "Cambio de pestaña");
+assert.equal(context.virtualExamIncidentLabel("unexpected"), "Otro evento", "Los tipos desconocidos deben mostrarse en español.");
+assert.match(source, /virtualExamStatusLabel\(attempt\.status\)/, "La tabla de resultados traduce los estados del servidor.");
+assert.match(source, /virtualExamIncidentLabel\(event\.event_type\)/, "La tabla de incidencias traduce el tipo de evento.");
+assert.match(source, /virtualExamCompletionLabel\(attempt\.completion_reason\)/, "La tabla traduce los motivos de finalización.");
 const availableCard=context.virtualStudentCard({id:"exam-info",title:"Examen",question_count:12,duration_minutes:30},null,"available");
 assert.match(availableCard,/Ingresar al examen/);
 assert.doesNotMatch(availableCard,/Examen independiente/);
