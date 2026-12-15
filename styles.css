@@ -14193,6 +14193,10 @@ body.virtual-exam-result-mode>main{display:block;width:100%;max-width:none;min-h
 .virtual-admin-dialog-card textarea{display:block;width:100%;min-height:100px;margin-top:7px;padding:10px 12px;resize:vertical;border:1px solid #cbdbe1;border-radius:8px;color:#183448;font:inherit;font-size:14px}
 .virtual-admin-dialog-card textarea:focus{outline:3px solid #0e749033;border-color:#0e7490}
 .virtual-confirm-warning{margin-top:13px;padding:11px 12px;border:1px solid #f1d59a;border-radius:8px;background:#fff9e9;color:#805400;font-size:13px;line-height:1.5}
+.virtual-confirm-danger{border-color:#f1b6b3;background:#fff2f1;color:#a2231a}
+.virtual-delete-confirm-label{display:block;margin-top:14px;color:#344f5c;font-size:13px}
+.virtual-delete-confirm-input{display:block;width:100%;min-height:42px;margin-top:6px;padding:9px 11px;border:1px solid #cbd9de;border-radius:8px;color:#183448;font:inherit;font-size:14px;letter-spacing:.06em}
+.virtual-delete-confirm-input:focus{outline:3px solid #dc262633;border-color:#dc2626}
 .virtual-dialog-error{margin:12px 0 0;padding:10px;border:1px solid #f0c4c2;border-radius:8px;background:#fff3f2;color:#a2231a;font-size:13px;line-height:1.5}
 .virtual-admin-dialog-card footer{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;padding-top:15px;border-top:1px solid #e8edef}
 .virtual-admin-dialog-card footer .btn{min-height:42px;padding:9px 14px}

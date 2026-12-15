@@ -40,7 +40,14 @@ assert.match(independentMigration, /create or replace function public\.update_in
 assert.match(independentMigration, /create or replace function public\.delete_virtual_exam/);
 const deleteFunction = independentMigration.match(/create or replace function public\.delete_virtual_exam[\s\S]*?\n\$\$;/)?.[0] || "";
 assert.match(deleteFunction, /e\.teacher_id<>auth\.uid\(\) or not public\.is_teacher\(\)/, "El borrado debe validar rol y propiedad del examen.");
-assert.match(deleteFunction, /if exists\(select 1 from public\.virtual_exam_attempts where exam_id=e\.id\) then raise exception 'No se puede eliminar un examen con intentos; archívalo para conservar su historial\.'/i, "El borrado protege el historial si hay intentos.");
+assert.match(deleteFunction, /if exists\(select 1 from public\.virtual_exam_attempts where exam_id=e\.id\) then raise exception 'No se puede eliminar un examen con intentos; archívalo para conservar su historial\.'/i, "La RPC anterior protegia por diseño los exámenes con intentos.");
+const historyDeletionMigration=readFileSync(new URL("../supabase/migrations/20261215000000_allow_confirmed_virtual_exam_history_deletion.sql",import.meta.url),"utf8");
+assert.match(historyDeletionMigration,/e\.teacher_id <> auth\.uid\(\) or not public\.is_teacher\(\)/,"El borrado destructivo debe validar profesor y propiedad.");
+assert.match(historyDeletionMigration,/if e\.course_id is not null then[\s\S]*?Solo se pueden eliminar exámenes independientes/);
+assert.match(historyDeletionMigration,/delete from public\.virtual_exam_security_events where exam_id = e\.id/);
+assert.match(historyDeletionMigration,/delete from public\.virtual_exam_attempts where exam_id = e\.id/);
+assert.match(historyDeletionMigration,/delete from storage\.objects[\s\S]*?delete from public\.virtual_exams where id = e\.id/);
+assert.match(historyDeletionMigration,/grant execute on function public\.delete_virtual_exam\(uuid\) to authenticated/);
 assert.match(independentMigration, /create or replace function public\.set_independent_virtual_exam_assignments/);
 assert.match(independentMigration, /e\.course_id is null and public\.is_virtual_exam_assigned/);
 assert.match(independentMigration, /published_at timestamptz/);
@@ -54,9 +61,10 @@ assert.match(source, /data-exam-page/, "La lista administrativa ofrece paginaci�
 assert.match(source, /data-exam-archived/, "Los indicadores incluyen archivados.");
 assert.match(source, /function virtualConfirmTeacherAction\(/, "Las operaciones sensibles usan diálogo de confirmación.");
 assert.match(source, /function virtualShowTeacherToast\(/, "Las operaciones administrativas notifican su resultado.");
-assert.equal(context.virtualExamOperationError({ code: "55000", message: "No se puede eliminar un examen con intentos; archívalo para conservar su historial." }), "Este examen tiene intentos registrados y no se puede eliminar sin borrar el historial académico. Archívalo para conservar sus resultados.");
+assert.equal(context.virtualExamOperationError({ code: "55000", message: "No se puede eliminar un examen con intentos; archívalo para conservar su historial." }), "Falta aplicar en Supabase la migración del borrado definitivo confirmado. El historial sigue intacto.");
 assert.equal(context.virtualExamOperationError({ code: "42501", message: "Examen no autorizado." }), "No tienes autorización para realizar esta acción en este examen.");
-assert.ok(source.includes("Este examen tiene intentos y resultados asociados. El historial debe conservarse"), "El diálogo de borrado debe explicar la protección del historial.");
+assert.ok(source.includes("las respuestas y calificaciones asociadas, las incidencias de seguridad"), "El diálogo de borrado debe informar los datos que se eliminarán.");
+assert.match(source,/virtual-delete-confirm-word/,"El borrado de historial debe pedir confirmación reforzada.");
 assert.match(source, /\.is\("course_id",null\)/);
 assert.match(source, /Seleccionar todos los estudiantes autorizados/);
 assert.match(source, /set_independent_virtual_exam_assignments/);
@@ -96,7 +104,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-01/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-02/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
