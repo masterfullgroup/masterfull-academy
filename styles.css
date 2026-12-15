@@ -13676,6 +13676,13 @@ body.teacher-shell-mode.app-shell-mode>main:has(#teacher-exams.active){padding-i
 .virtual-editor-shell{width:100%;max-width:none;margin:0;padding:24px 28px;border:1px solid #d8e3e7;border-radius:12px;background:#fff;box-shadow:none}
 .virtual-editor-header{gap:12px;padding-bottom:18px}
 .virtual-back-link{font-size:14px;font-weight:600}
+.virtual-editor-back-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:max-content;min-height:42px;margin:2px 0 1px;padding:0 16px;border:1px solid #c9d9e0;border-radius:9px;background:#fff;color:#17465c;font-size:15px;font-weight:650;line-height:1;box-shadow:0 1px 2px #12384c0d;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.virtual-editor-back-button svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.virtual-editor-back-button:hover{border-color:#9fbac6;background:#f2f8fa;box-shadow:0 3px 8px #12384c14;transform:translateY(-1px)}
+.virtual-editor-back-button:active{background:#e8f2f5;box-shadow:0 1px 2px #12384c0d;transform:translateY(0)}
+.virtual-editor-back-button:focus-visible{outline:3px solid #16708766;outline-offset:3px}
+.virtual-editor-back-button:disabled{border-color:#dce4e7;background:#f3f5f6;color:#75858d;box-shadow:none;cursor:not-allowed;transform:none}
+@media(prefers-reduced-motion:reduce){.virtual-editor-back-button{transition:none}.virtual-editor-back-button:hover,.virtual-editor-back-button:active{transform:none}}
 .virtual-editor-title h2{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
 .virtual-editor-title>span{font-size:14px;font-weight:500}
 .virtual-progress-track{height:5px}

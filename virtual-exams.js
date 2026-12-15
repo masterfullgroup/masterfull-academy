@@ -361,7 +361,7 @@ async function virtualRetryPublish(examId){
 const VIRTUAL_EXAM_STEPS=["Información general","Documentos y claves","Calificación","Participantes","Seguridad","Revisión y publicación"];
 function virtualRenderExamEditorPage(root){
   const page=root.querySelector("#virtual-exam-editor-page");page.innerHTML=`<section class="virtual-editor-shell">
-    <header class="virtual-editor-header"><button type="button" class="virtual-back-link" data-back-exams>← Volver a exámenes</button><div class="virtual-editor-title"><h2 id="virtual-editor-title">Crear examen</h2><span id="virtual-step-counter">Paso 1 de 6</span></div><div class="virtual-progress-track"><i id="virtual-step-progress"></i></div></header>
+    <header class="virtual-editor-header"><button type="button" class="virtual-back-link virtual-editor-back-button" data-back-exams><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7"/></svg><span>Volver a exámenes</span></button><div class="virtual-editor-title"><h2 id="virtual-editor-title">Crear examen</h2><span id="virtual-step-counter">Paso 1 de 6</span></div><div class="virtual-progress-track"><i id="virtual-step-progress"></i></div></header>
     <form id="virtual-exam-create-form" novalidate>
       <div class="virtual-wizard-layout"><nav class="virtual-step-nav" aria-label="Etapas del examen">${VIRTUAL_EXAM_STEPS.map((title,index)=>`<button type="button" data-go-step="${index+1}" class="${index===0?"active":""}"><span>${index+1}</span>${title}</button>`).join("")}</nav>
       <div class="virtual-step-content">
