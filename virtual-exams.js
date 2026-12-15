@@ -40,6 +40,8 @@ let virtualExamDraftPdfPath = "";
 let virtualExamPdfExists = false;
 let virtualPreviewObjectUrl = "";
 let virtualExamTeacherPage = "list";
+let virtualExamDirectoryState = { query:"", state:"all", sort:"date", page:1, pageSize:10 };
+let virtualExamActionBusy = false;
 
 function virtualSetStatus(target, message, state = "") {
   const node = typeof target === "string" ? document.querySelector(target) : target;
@@ -91,9 +93,35 @@ function virtualExamOperationError(error) {
   const message=String(error?.message||"").trim();
   if(!message)return translateError(error);
   const normalized=message.toLowerCase();
+  if(normalized.includes("no se puede eliminar un examen con intentos"))return "Este examen tiene intentos registrados y no se puede eliminar sin borrar el historial académico. Archívalo para conservar sus resultados.";
+  if(normalized.includes("cierra los intentos activos antes de archivar"))return "Hay estudiantes rindiendo este examen. Espera a que terminen sus intentos antes de archivarlo.";
+  if(normalized.includes("examen no autorizado")||error?.code==="42501")return "No tienes autorización para realizar esta acción en este examen.";
+  if(error?.code==="23503")return "Hay registros relacionados que impiden completar la operación. El historial se conservó.";
+  if(error?.code==="55000")return message;
   if(normalized.includes("row-level security")||normalized.includes("permission denied"))return "Supabase denegó el acceso al guardar. Revisa los permisos del profesor.";
   if(normalized.includes("failed to fetch")||normalized.includes("network"))return "No hay conexión con Supabase. Revisa internet e inténtalo de nuevo.";
-  return message;
+  if(error?.code)return "No se confirmó el resultado de la operación. Actualiza la lista antes de volver a intentarlo.";
+  return "Ocurrió un error al procesar la solicitud. Actualiza la lista antes de volver a intentarlo.";
+}
+
+function virtualAdminIcon(name){const paths={plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',edit:'<path d="m14 5 5 5M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z"/>',results:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 9h8M8 13h8M8 17h5M9 2h6v4H9z"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',archive:'<path d="M4 7h16v14H4zM3 3h18v4H3zM10 11h4"/>',trash:'<path d="M4 7h16M9 7V4h6v3m-8 0 1 14h8l1-14M10 11v6m4-6v6"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',chevron:'<path d="m8 10 4 4 4-4"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',filter:'<path d="M4 6h16M7 12h10m-7 6h4"/>',clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 9h8M8 13h8M8 17h5"/>'};return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]||paths.more}</svg>`;}
+
+function virtualShowTeacherToast(message,tone="success"){
+  let host=document.querySelector("#virtual-teacher-toasts");if(!host){host=document.createElement("div");host.id="virtual-teacher-toasts";host.className="virtual-teacher-toasts";host.setAttribute("aria-live","polite");host.setAttribute("aria-atomic","true");document.body.append(host);}
+  const toast=document.createElement("div");toast.className=`virtual-teacher-toast ${tone}`;toast.setAttribute("role",tone==="error"?"alert":"status");toast.textContent=message;host.append(toast);setTimeout(()=>toast.remove(),5000);
+}
+
+function virtualConfirmTeacherAction({kind,exam,onConfirm,hasAttempts=false}){
+  document.querySelector("#virtual-exam-confirm-dialog")?.remove();
+  const deleting=kind==="delete",dialog=document.createElement("dialog");dialog.id="virtual-exam-confirm-dialog";dialog.className="virtual-admin-dialog";
+  const title=deleting?"¿Eliminar examen?":kind==="restore"?"¿Restaurar examen?":"¿Archivar examen?";
+  const description=deleting?(hasAttempts?"Este examen tiene intentos y resultados asociados. El historial debe conservarse; puedes archivarlo, pero no eliminarlo.":"Esta acción eliminará definitivamente el examen y sus archivos asociados. No se puede deshacer."):kind==="restore"?"El examen volverá a estar disponible según sus fechas y configuración de acceso.":"El examen dejará de estar disponible para nuevos intentos. Sus participantes, respuestas y resultados históricos se conservarán.";
+  const action=deleting?"Eliminar examen":kind==="restore"?"Restaurar examen":"Archivar examen";
+  dialog.innerHTML=`<form method="dialog" class="virtual-admin-dialog-card"><header><span class="virtual-confirm-icon ${deleting?"danger":""}">${virtualAdminIcon(deleting?"trash":"archive")}</span><button class="virtual-dialog-close" value="cancel" aria-label="Cerrar" type="submit">×</button></header><h2>${title}</h2><p class="virtual-confirm-exam-name">${esc(exam.title)}</p><p class="virtual-confirm-copy">${description}</p>${hasAttempts&&deleting?`<div class="virtual-confirm-warning" role="note">No se realizó ningún cambio. Usa «Archivar examen» para retirar el examen y conservar el historial.</div>`:`<p class="virtual-dialog-error" role="alert" hidden></p>`}<footer><button class="btn secondary" value="cancel" type="submit">Cancelar</button>${hasAttempts&&deleting?`<button class="btn primary" type="button" data-confirm-archive>Archivar examen</button>`:`<button class="btn ${deleting?"danger":"primary"}" type="button" data-confirm-action>${action}</button>`}</footer></form>`;
+  document.body.append(dialog);dialog.showModal();
+  dialog.querySelector("[data-confirm-archive]")?.addEventListener("click",()=>{dialog.close();virtualConfirmTeacherAction({kind:"archive",exam,onConfirm:()=>virtualArchiveExam(exam.id,true)});});
+  dialog.querySelector("[data-confirm-action]")?.addEventListener("click",async event=>{if(virtualExamActionBusy)return;const button=event.currentTarget,errorNode=dialog.querySelector(".virtual-dialog-error");virtualExamActionBusy=true;button.disabled=true;button.setAttribute("aria-busy","true");button.innerHTML=`<span class="virtual-button-spinner" aria-hidden="true"></span> Procesando…`;try{await onConfirm();dialog.close();}catch(error){console.error("Acción administrativa de examen:",error);errorNode.hidden=false;errorNode.textContent=virtualExamOperationError(error);button.disabled=false;button.removeAttribute("aria-busy");button.textContent=action;}finally{virtualExamActionBusy=false;}});
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});dialog.addEventListener("close",()=>dialog.remove(),{once:true});return dialog;
 }
 
 function virtualExamCourseName(courseId) {
@@ -105,9 +133,9 @@ function renderVirtualExamTeacherPage() {
   if (!root || currentUser?.role !== "teacher") return;
   root.innerHTML = `<section class="virtual-teacher-page">
     <div id="virtual-exam-list-page">
-      <header class="virtual-list-heading"><div><span class="eyebrow">EVALUACIONES</span><h2>Exámenes</h2><p>Crea y administra tus exámenes.</p><p id="virtual-exam-list-status" role="status" aria-live="polite"></p></div><button id="virtual-create-exam-button" class="btn primary" type="button">+ Crear examen</button></header>
-      <section class="virtual-exam-summary" aria-label="Resumen de exámenes"><article><span>Total de exámenes</span><strong data-exam-total>0</strong></article><article><span>Publicados</span><strong data-exam-published>0</strong></article><article><span>Borradores</span><strong data-exam-drafts>0</strong></article></section>
-      <div class="virtual-independent-toolbar"><label><span class="sr-only">Buscar exámenes</span><input id="virtual-exam-search" type="search" placeholder="Buscar exámenes…"></label><label><span class="sr-only">Filtrar por estado</span><select id="virtual-exam-status-filter"><option value="all">Todos los estados</option><option value="published">Publicados</option><option value="draft">Borradores</option><option value="archived">Archivados</option></select></label></div>
+      <header class="virtual-list-heading"><div><span class="eyebrow">GESTIÓN ACADÉMICA</span><h2>Exámenes</h2><p>Crea y administra tus evaluaciones.</p><p id="virtual-exam-list-status" role="status" aria-live="polite"></p></div><button id="virtual-create-exam-button" class="btn primary" type="button">${virtualAdminIcon("plus")}<span>Crear examen</span></button></header>
+      <section class="virtual-exam-summary" aria-label="Resumen de exámenes"><article class="total"><span>${virtualAdminIcon("clipboard")}Total de exámenes</span><strong data-exam-total>0</strong></article><article class="published"><span>${virtualAdminIcon("results")}Publicados</span><strong data-exam-published>0</strong></article><article class="draft"><span>${virtualAdminIcon("edit")}Borradores</span><strong data-exam-drafts>0</strong></article><article class="archived"><span>${virtualAdminIcon("archive")}Archivados</span><strong data-exam-archived>0</strong></article></section>
+      <div class="virtual-independent-toolbar"><label class="virtual-exam-search">${virtualAdminIcon("search")}<span class="sr-only">Buscar exámenes</span><input id="virtual-exam-search" type="search" placeholder="Buscar por nombre…"></label><label class="virtual-exam-select"><span class="sr-only">Filtrar por estado</span><select id="virtual-exam-status-filter"><option value="all">Todos los estados</option><option value="published">Publicados</option><option value="draft">Borradores</option><option value="archived">Archivados</option></select>${virtualAdminIcon("chevron")}</label><label class="virtual-exam-select virtual-exam-sort"><span class="sr-only">Ordenar exámenes</span><select id="virtual-exam-sort"><option value="date">Más recientes</option><option value="oldest">Más antiguos</option><option value="name">Nombre A–Z</option><option value="name-desc">Nombre Z–A</option></select>${virtualAdminIcon("filter")}</label></div>
       <div id="virtual-exam-directory" class="virtual-exam-directory" aria-live="polite"></div>
     </div>
     <div id="virtual-exam-editor-page" class="hidden"></div>
@@ -115,8 +143,7 @@ function renderVirtualExamTeacherPage() {
   </section>`;
   virtualLoadTeacherExams().catch(error => virtualSetStatus("#virtual-exam-list-status", `No se pudieron cargar los exámenes. ${translateError(error)}`, "error"));
   root.querySelector("#virtual-create-exam-button")?.addEventListener("click",virtualOpenCreateExam);
-  root.querySelector("#virtual-exam-search")?.addEventListener("input",virtualFilterExamCards);
-  root.querySelector("#virtual-exam-status-filter")?.addEventListener("change",virtualFilterExamCards);
+  root.querySelector("#virtual-exam-sort")?.addEventListener("change",virtualFilterExamCards);
 }
 
 async function virtualLoadTeacherExams() {
@@ -129,6 +156,7 @@ async function virtualLoadTeacherExams() {
   root.querySelector("[data-exam-total]").textContent=virtualTeacherExams.length;
   root.querySelector("[data-exam-published]").textContent=virtualTeacherExams.filter(exam=>exam.published&&!exam.archived).length;
   root.querySelector("[data-exam-drafts]").textContent=virtualTeacherExams.filter(exam=>!exam.published&&!exam.archived).length;
+  root.querySelector("[data-exam-archived]").textContent=virtualTeacherExams.filter(exam=>exam.archived).length;
   const ids = virtualTeacherExams.map(exam => exam.id);
   const directory=root.querySelector("#virtual-exam-directory");
   if(!ids.length){directory.innerHTML=`<div class="virtual-empty virtual-exam-empty"><strong>Aún no has creado exámenes</strong><p>Crea tu primer examen para asignarlo directamente a tus estudiantes.</p><button class="btn primary" type="button" data-create-first-exam>Crear primer examen</button></div>`;directory.querySelector("[data-create-first-exam]")?.addEventListener("click",virtualOpenCreateExam);return;}
@@ -139,8 +167,9 @@ async function virtualLoadTeacherExams() {
   if(attemptResponse.error)throw attemptResponse.error;if(assignmentResponse.error)throw assignmentResponse.error;
   const attempts=attemptResponse.data||[];virtualAppendTeacherGrades(attempts);renderCalendar("teacher");
   const assignmentCounts=new Map();(assignmentResponse.data||[]).forEach(row=>assignmentCounts.set(row.exam_id,(assignmentCounts.get(row.exam_id)||0)+1));
+  const attemptCounts=new Map();attempts.forEach(row=>attemptCounts.set(row.exam_id,(attemptCounts.get(row.exam_id)||0)+1));
   const names=new Map(studentProfiles.map(profile=>[profile.id,profile.full_name||profile.email||"Estudiante"]));
-  directory.innerHTML=`<div class="virtual-table-wrap"><table class="virtual-admin-table"><thead><tr><th>Examen</th><th>Preguntas</th><th>Duración</th><th>Participantes</th><th>Estado</th><th>Fecha</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${virtualTeacherExams.map(exam=>{const state=exam.archived?"archived":exam.published?"published":"draft";const label=state==="archived"?"Archivado":state==="published"?"Publicado":"Borrador";const date=exam.published_at||exam.created_at;return `<tr data-exam-card data-state="${state}" data-search="${esc(exam.title.toLocaleLowerCase("es"))}"><td><strong>${esc(exam.title)}</strong><small>${esc(exam.opens_at?`Apertura ${new Date(exam.opens_at).toLocaleString("es-PE")}`:"Examen independiente")}</small></td><td>${exam.question_count}</td><td>${exam.duration_minutes} min</td><td>${assignmentCounts.get(exam.id)||0}</td><td><span class="virtual-status ${state}">${label}</span></td><td>${exam.published?esc(new Date(date).toLocaleDateString("es-PE")):"—"}</td><td><details class="virtual-action-menu"><summary aria-label="Acciones de ${esc(exam.title)}">•••</summary><div role="group" aria-label="Acciones del examen">${exam.published&&!exam.archived?`<button type="button" data-edit-independent-exam="${exam.id}">Editar</button><button type="button" data-view-results="${exam.id}">Resultados</button><button type="button" data-manage-students="${exam.id}">Administrar estudiantes</button><button type="button" data-duplicate-exam="${exam.id}">Duplicar</button><button type="button" data-archive-exam="${exam.id}">Archivar</button>`:exam.archived?`<button type="button" data-archive-exam="${exam.id}" data-restore="true">Restaurar</button>`:`<button type="button" data-edit-independent-exam="${exam.id}">Editar</button><button type="button" data-duplicate-exam="${exam.id}">Duplicar</button><button type="button" data-publish-draft="${exam.id}">Publicar</button>`}<button class="danger" type="button" data-delete-exam="${exam.id}">Eliminar</button></div></details></td></tr>`;}).join("")}</tbody></table></div>`;
+  directory.innerHTML=`<div class="virtual-table-wrap"><table class="virtual-admin-table"><thead><tr><th>Examen</th><th>Preguntas</th><th>Duración</th><th>Participantes</th><th>Estado</th><th>Fecha</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${virtualTeacherExams.map(exam=>{const state=exam.archived?"archived":exam.published?"published":"draft";const label=state==="archived"?"Archivado":state==="published"?"Publicado":"Borrador";const date=exam.published_at||exam.created_at;return `<tr data-exam-card data-exam-id="${exam.id}" data-state="${state}" data-search="${esc(exam.title.toLocaleLowerCase("es"))}"><td><strong>${esc(exam.title)}</strong><small>${esc(exam.opens_at?`Apertura ${new Date(exam.opens_at).toLocaleString("es-PE")}`:"Examen independiente")}</small></td><td>${exam.question_count}</td><td>${exam.duration_minutes} min</td><td>${assignmentCounts.get(exam.id)||0}</td><td><span class="virtual-status ${state}">${label}</span></td><td>${exam.published?esc(new Date(date).toLocaleDateString("es-PE")):"—"}</td><td><button class="virtual-action-trigger" type="button" data-exam-menu-toggle="${exam.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de ${esc(exam.title)}">${virtualAdminIcon("more")}</button><span class="sr-only" data-exam-has-attempts="${attemptCounts.get(exam.id)||0}"></span></td></tr>`;}).join("")}</tbody></table></div><footer class="virtual-exam-pagination" aria-label="Paginación de exámenes"><span data-exam-page-summary></span><div><button type="button" data-exam-page="prev" aria-label="Página anterior">‹</button><button type="button" data-exam-page="next" aria-label="Página siguiente">›</button></div></footer>`;
   if(virtualExamTeacherPage==="results"&&virtualSelectedResultsId)await virtualLoadSelectedExamResults(root,virtualSelectedResultsId,attempts,names);
   root.querySelectorAll("[data-publish-draft]").forEach(button=>button.addEventListener("click",async()=>{await virtualEditExam(button.dataset.publishDraft);if(!document.querySelector("#virtual-exam-editor-page")?.classList.contains("hidden"))virtualRenderWizardStep(6);}));
   root.querySelectorAll("[data-archive-exam]").forEach(button=>button.addEventListener("click",()=>virtualArchiveExam(button.dataset.archiveExam,button.dataset.restore!=="true")));
@@ -152,6 +181,10 @@ async function virtualLoadTeacherExams() {
   root.querySelectorAll("[data-edit-independent-exam]").forEach(button=>button.addEventListener("click",()=>virtualEditExam(button.dataset.editIndependentExam)));
   root.querySelector("#virtual-exam-search")?.addEventListener("input",virtualFilterExamCards);
   root.querySelector("#virtual-exam-status-filter")?.addEventListener("change",virtualFilterExamCards);
+  root.querySelector("#virtual-exam-sort")?.addEventListener("change",virtualFilterExamCards);
+  root.querySelectorAll("[data-exam-menu-toggle]").forEach(button=>button.addEventListener("click",()=>virtualOpenExamActionMenu(button,attemptCounts.get(button.dataset.examMenuToggle)||0)));
+  root.querySelectorAll("[data-exam-page]").forEach(button=>button.addEventListener("click",()=>{virtualExamDirectoryState.page+=button.dataset.examPage==="next"?1:-1;virtualFilterExamCards();}));
+  virtualFilterExamCards();
 }
 
 async function virtualLoadSelectedExamResults(root,examId,allAttempts,names){
@@ -172,7 +205,7 @@ async function virtualLoadSelectedExamResults(root,examId,allAttempts,names){
   page.querySelectorAll("[data-manage-students]").forEach(button=>button.addEventListener("click",()=>virtualOpenStudentManager(button.dataset.manageStudents)));
 }
 
-function virtualOpenExamResults(examId){virtualSelectedResultsId=examId;virtualExamTeacherPage="results";virtualLoadTeacherExams().catch(error=>alert(`No se pudieron cargar los resultados: ${translateError(error)}`));}
+function virtualOpenExamResults(examId){virtualSelectedResultsId=examId;virtualExamTeacherPage="results";virtualLoadTeacherExams().catch(error=>{console.error("Cargar resultados del examen:",error);virtualShowTeacherToast(`No se pudieron cargar los resultados. ${virtualExamOperationError(error)}`,"error");});}
 function virtualShowExamList(){virtualSelectedResultsId="";virtualExamTeacherPage="list";const root=document.querySelector("#virtual-exams-panel");root?.querySelector("#virtual-exam-results-page")?.classList.add("hidden");root?.querySelector("#virtual-exam-editor-page")?.classList.add("hidden");root?.querySelector("#virtual-exam-list-page")?.classList.remove("hidden");}
 
 function virtualQuestionStatistics(exams,attempts,responses,keys){
@@ -199,23 +232,28 @@ function virtualFilterTeacherResultRows(){
   rows.forEach(row=>{row.hidden=query&&!row.textContent.toLocaleLowerCase("es").includes(query);tbody.append(row);});
 }
 
-async function virtualArchiveExam(examId,archived){
-  try{const {error}=await sb.rpc("archive_virtual_exam",{target_exam_id:examId,target_archived:archived});if(error)throw error;await virtualLoadTeacherExams();}catch(error){alert(`No se pudo cambiar el estado: ${translateError(error)}`);}
+async function virtualArchiveExam(examId,archived,confirmed=false){
+  const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
+  if(!confirmed){virtualConfirmTeacherAction({kind:archived?"archive":"restore",exam,onConfirm:()=>virtualArchiveExam(examId,archived,true)});return;}
+  const {error}=await sb.rpc("archive_virtual_exam",{target_exam_id:examId,target_archived:archived});if(error)throw error;
+  await virtualLoadTeacherExams();virtualShowTeacherToast(archived?"Examen archivado. Su historial académico se conservó.":"Examen restaurado correctamente.");
 }
 
 async function virtualAuthorizeRetry(examId,studentId){
-  const reason=prompt("Indica el motivo para autorizar un nuevo intento:");if(!reason)return;
-  try{const {error}=await sb.rpc("authorize_virtual_exam_retry",{target_exam_id:examId,target_student_id:studentId,authorization_reason:reason});if(error)throw error;await virtualLoadTeacherExams();alert("Se autorizó un intento adicional.");}catch(error){alert(`No se pudo autorizar: ${translateError(error)}`);}
+  const reason=await virtualPromptRetryReason();if(!reason)return;
+  try{const {error}=await sb.rpc("authorize_virtual_exam_retry",{target_exam_id:examId,target_student_id:studentId,authorization_reason:reason});if(error)throw error;await virtualLoadTeacherExams();virtualShowTeacherToast("Se autorizó un intento adicional.");}catch(error){console.error("Autorizar intento adicional:",error);virtualShowTeacherToast(`No se pudo autorizar el intento. ${virtualExamOperationError(error)}`,"error");}
 }
+
+function virtualPromptRetryReason(){return new Promise(resolve=>{const dialog=document.createElement("dialog");dialog.className="virtual-admin-dialog";dialog.innerHTML=`<form class="virtual-admin-dialog-card"><header><span class="virtual-confirm-icon">${virtualAdminIcon("edit")}</span><button class="virtual-dialog-close" value="cancel" aria-label="Cerrar" type="submit">×</button></header><h2>Autorizar nuevo intento</h2><label class="virtual-retry-reason-label" for="virtual-retry-reason">Motivo de la autorización</label><textarea id="virtual-retry-reason" maxlength="500" required minlength="3" placeholder="Describe por qué se autoriza otro intento"></textarea><footer><button class="btn secondary" value="cancel" type="submit">Cancelar</button><button class="btn primary" value="confirm" type="submit">Autorizar intento</button></footer></form>`;document.body.append(dialog);dialog.addEventListener("close",()=>{resolve(dialog.returnValue==="confirm"?dialog.querySelector("textarea").value.trim():"");dialog.remove();},{once:true});dialog.querySelector("form").addEventListener("submit",event=>{if(event.submitter?.value==="confirm"&&!dialog.querySelector("textarea").reportValidity())event.preventDefault();});dialog.showModal();dialog.querySelector("textarea").focus();});}
 
 async function virtualRetryPublish(examId){
   const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;const file=document.querySelector(`[data-draft-pdf="${examId}"]`)?.files?.[0];
-  if(file&&(file.type!=="application/pdf"||file.size>50*1024*1024)){alert("Selecciona un PDF válido de hasta 50 MB.");return;}
+  if(file&&(file.type!=="application/pdf"||file.size>50*1024*1024)){virtualShowTeacherToast("Selecciona un PDF válido de hasta 50 MB.","error");return;}
   try{
     if(file){const {error}=await sb.storage.from(VIRTUAL_EXAM_BUCKET).upload(exam.pdf_path,file,{contentType:"application/pdf",upsert:true});if(error)throw error;}
     const {error}=await sb.rpc("publish_virtual_exam",{target_exam_id:examId});if(error)throw error;
-    await virtualLoadTeacherExams();
-  }catch(error){alert(`No se pudo publicar: ${translateError(error)}`);}
+    await virtualLoadTeacherExams();virtualShowTeacherToast("Examen publicado correctamente.");
+  }catch(error){console.error("Publicar examen:",error);virtualShowTeacherToast(`No se pudo publicar el examen. ${virtualExamOperationError(error)}`,"error");}
 }
 
 const VIRTUAL_EXAM_STEPS=["Información general","Documentos y claves","Calificación","Participantes","Seguridad","Revisión y publicación"];
@@ -264,7 +302,7 @@ function virtualBindTeacherForm(page){
   root.querySelector("#virtual-cancel-edit")?.addEventListener("click",virtualShowExamList);
 }
 
-function virtualValidateGeneral(form){const title=form.elements.title.value.trim(),questions=Number(form.elements.question_count.value),duration=Number(form.elements.duration_minutes.value),attempts=Number(form.elements.attempts_allowed.value);if(!title){form.elements.title.focus();form.elements.title.setCustomValidity("Ingresa el nombre del examen.");form.elements.title.reportValidity();form.elements.title.setCustomValidity("");return false;}if(!Number.isInteger(questions)||questions<1||questions>500){form.elements.question_count.focus();return false;}if(!Number.isInteger(duration)||duration<1||duration>600||!Number.isInteger(attempts)||attempts<1||attempts>20){alert("Revisa la duración y la cantidad de intentos.");return false;}const opens=form.elements.opens_at.value,closes=form.elements.closes_at.value;if(opens&&closes&&new Date(closes)<=new Date(opens)){alert("La fecha de cierre debe ser posterior a la apertura.");return false;}return true;}
+function virtualValidateGeneral(form){const title=form.elements.title.value.trim(),questions=Number(form.elements.question_count.value),duration=Number(form.elements.duration_minutes.value),attempts=Number(form.elements.attempts_allowed.value),status=document.querySelector("#virtual-exam-create-status");if(!title){form.elements.title.focus();form.elements.title.setCustomValidity("Ingresa el nombre del examen.");form.elements.title.reportValidity();form.elements.title.setCustomValidity("");return false;}if(!Number.isInteger(questions)||questions<1||questions>500){form.elements.question_count.focus();virtualSetStatus(status,"La cantidad de preguntas debe estar entre 1 y 500.","error");return false;}if(!Number.isInteger(duration)||duration<1||duration>600||!Number.isInteger(attempts)||attempts<1||attempts>20){virtualSetStatus(status,"Revisa la duración (1–600 minutos) y la cantidad de intentos (1–20).","error");form.elements.duration_minutes.focus();return false;}const opens=form.elements.opens_at.value,closes=form.elements.closes_at.value;if(opens&&closes&&new Date(closes)<=new Date(opens)){virtualSetStatus(status,"La fecha de cierre debe ser posterior a la apertura.","error");form.elements.closes_at.focus();return false;}return true;}
 
 function virtualRenderAssignees(selectedIds=[]){const host=document.querySelector("#virtual-exam-editor-page #virtual-assignee-list");if(!host)return;const selected=new Set(selectedIds),students=studentProfiles.filter(profile=>profile.role==="student");host.innerHTML=students.length?students.map(profile=>`<label><input type="checkbox" name="assigned_student_ids" value="${esc(profile.id)}" ${selected.has(profile.id)?"checked":""}><span>${esc(profile.full_name||profile.email||"Estudiante")}</span><small>${esc(profile.email||"")}</small></label>`).join(""):`<p class="virtual-assignee-empty">No hay estudiantes disponibles para asignar.</p>`;virtualUpdateStudentCount(host.closest("#virtual-exam-editor-page"));}
 
@@ -282,12 +320,23 @@ async function virtualPreviewPdf(page){try{let blob=page.querySelector("#virtual
 
 function virtualRenderExamReview(){const page=document.querySelector("#virtual-exam-editor-page"),form=page?.querySelector("#virtual-exam-create-form");if(!form)return;const key=virtualParseKey(page.querySelector("#virtual-answer-key").value,Number(form.elements.question_count.value),Number(form.elements.option_count.value)),pdf=form.elements.pdf.files?.[0],students=[...form.querySelectorAll('[name="assigned_student_ids"]:checked')].map(item=>item.closest("label")?.querySelector("span")?.textContent||"Estudiante"),rows=[["Información general",`${form.elements.title.value||"Sin nombre"} · ${form.elements.question_count.value} preguntas · ${form.elements.option_count.value} alternativas · ${form.elements.duration_minutes.value} min · ${form.elements.attempts_allowed.value} intento(s)`],["Programación",`${form.elements.opens_at.value||"Sin apertura"} – ${form.elements.closes_at.value||"Sin cierre"}`],["Documento",pdf?.name||(virtualExamPdfExists?"PDF existente guardado":"PDF pendiente de cargar")],["Claves",key.error||`${key.answers.length} respuestas completas`],["Calificación",`${form.elements.points_correct.value} / ${form.elements.points_incorrect.value} / ${form.elements.points_blank.value} · escala ${form.elements.grade_scale.value}`],["Participantes",`${students.length} seleccionados${students.length?`: ${students.slice(0,4).join(", ")}${students.length>4?"…":""}`:""}`],["Resultados",form.elements.publish_results.checked?"Se publican al finalizar":"Se publican manualmente"],["Seguridad",[form.elements.require_fullscreen.checked?"Pantalla completa":"",form.elements.end_on_tab_change.checked?"Cambio de pestaña":"",form.elements.end_on_focus_loss.checked?"Pérdida de foco":"",form.elements.end_on_fullscreen_exit.checked?"Salida de pantalla completa":""].filter(Boolean).join(", ")||"Sin reglas de finalización"]];page.querySelector("#virtual-exam-review-summary").innerHTML=rows.map(([label,value])=>`<article><strong>${label}</strong><span>${esc(value)}</span><button type="button" data-edit-review-step="${label==="Información general"||label==="Programación"?1:label==="Documento"||label==="Claves"?2:label==="Calificación"||label==="Resultados"?3:label==="Participantes"?4:5}">Editar</button></article>`).join("");page.querySelectorAll("[data-edit-review-step]").forEach(button=>button.addEventListener("click",()=>virtualRenderWizardStep(Number(button.dataset.editReviewStep))));}
 
-function virtualFilterExamCards(){const host=document.querySelector("#virtual-exam-directory");if(!host)return;const query=(document.querySelector("#virtual-exam-search")?.value||"").toLocaleLowerCase("es"),state=document.querySelector("#virtual-exam-status-filter")?.value||"all";host.querySelectorAll("[data-exam-card]").forEach(card=>card.hidden=(state!=="all"&&card.dataset.state!==state)||!card.dataset.search.includes(query));}
+function virtualFilterExamCards(){
+  const host=document.querySelector("#virtual-exam-directory");if(!host)return;
+  const query=(document.querySelector("#virtual-exam-search")?.value||"").trim().toLocaleLowerCase("es"),state=document.querySelector("#virtual-exam-status-filter")?.value||"all",sort=document.querySelector("#virtual-exam-sort")?.value||"date";
+  virtualExamDirectoryState={...virtualExamDirectoryState,query,state,sort,page:query!==virtualExamDirectoryState.query||state!==virtualExamDirectoryState.state||sort!==virtualExamDirectoryState.sort?1:virtualExamDirectoryState.page};
+  const tbody=host.querySelector(".virtual-admin-table tbody");if(!tbody)return;
+  const all=[...tbody.querySelectorAll("[data-exam-card]")],visible=all.filter(row=>(state==="all"||row.dataset.state===state)&&row.dataset.search.includes(query));
+  visible.sort((a,b)=>{const examA=virtualTeacherExams.find(item=>item.id===a.dataset.examId),examB=virtualTeacherExams.find(item=>item.id===b.dataset.examId);if(sort==="name")return examA.title.localeCompare(examB.title,"es");if(sort==="name-desc")return examB.title.localeCompare(examA.title,"es");const delta=new Date(examB.published_at||examB.created_at)-new Date(examA.published_at||examA.created_at);return sort==="oldest"?-delta:delta;});
+  const pages=Math.max(1,Math.ceil(visible.length/virtualExamDirectoryState.pageSize));virtualExamDirectoryState.page=Math.min(virtualExamDirectoryState.page,pages);const start=(virtualExamDirectoryState.page-1)*virtualExamDirectoryState.pageSize,end=start+virtualExamDirectoryState.pageSize;
+  all.forEach(row=>{row.hidden=true;});visible.slice(start,end).forEach(row=>{row.hidden=false;tbody.append(row);});
+  const summary=host.querySelector("[data-exam-page-summary]");if(summary)summary.textContent=visible.length?`Mostrando ${start+1}–${Math.min(end,visible.length)} de ${visible.length} exámenes`:`No hay exámenes que coincidan con la búsqueda.`;
+  const previous=host.querySelector('[data-exam-page="prev"]'),next=host.querySelector('[data-exam-page="next"]');if(previous)previous.disabled=virtualExamDirectoryState.page<=1;if(next)next.disabled=virtualExamDirectoryState.page>=pages;
+}
 
 async function virtualEditExam(examId){
   const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
   if(exam.published&&virtualTeacherExams.some(item=>item.id===examId)){
-    const {data:attempts,error:attemptError}=await sb.from("teacher_virtual_exam_results").select("id").eq("exam_id",examId).limit(1);if(attemptError){alert(translateError(attemptError));return;}if(attempts?.length){alert("Este examen ya tiene intentos y sus respuestas no se pueden reemplazar. Administra los participantes con una copia nueva.");return;}
+    const {data:attempts,error:attemptError}=await sb.from("teacher_virtual_exam_results").select("id").eq("exam_id",examId).limit(1);if(attemptError)throw attemptError;if(attempts?.length){virtualShowTeacherToast("Este examen ya tiene intentos. Para conservar las respuestas, crea una copia antes de cambiar su contenido.","warning");return;}
   }
   try{
     const [{data:key,error:keyError},{data:assigned,error:assignedError}]=await Promise.all([sb.from("virtual_exam_answer_keys").select("answers").eq("exam_id",examId).single(),sb.from("virtual_exam_assignments").select("student_id").eq("exam_id",examId)]);if(keyError)throw keyError;if(assignedError)throw assignedError;
@@ -297,7 +346,7 @@ async function virtualEditExam(examId){
     for(const name of ["opens_at","closes_at"])form.elements[name].value=detail[name]?new Date(new Date(detail[name]).getTime()-new Date(detail[name]).getTimezoneOffset()*60000).toISOString().slice(0,16):"";
     for(const name of ["publish_results","show_answer_key","allow_download_before","allow_download_during","allow_download_after","require_fullscreen","end_on_tab_change","end_on_focus_loss","end_on_fullscreen_exit"])form.elements[name].checked=Boolean(detail[name]);
     virtualExamPdfExists=await virtualCheckPdfExists(detail.pdf_path);page.querySelector("#virtual-pdf-file-name").textContent=virtualExamPdfExists?"Documento PDF guardado":"El PDF no está en almacenamiento; vuelve a cargarlo";page.querySelector("#virtual-answer-key").value=(key.answers||[]).map((answer,index)=>answer===null?"":`${index+1}. ${String.fromCharCode(65+answer)}`).filter(Boolean).join("\n");virtualRenderAssignees((assigned||[]).map(row=>row.student_id));virtualValidateAndPreviewKey(page);
-  }catch(error){alert(`No se pudo abrir el examen: ${translateError(error)}`);}
+  }catch(error){console.error("Abrir examen para editar:",error);virtualShowTeacherToast(`No se pudo abrir el examen. ${virtualExamOperationError(error)}`,"error");}
 }
 
 function virtualResetExamForm(){const form=document.querySelector("#virtual-exam-editor-page #virtual-exam-create-form");if(!form)return;form.reset();form.elements.question_count.value=20;form.elements.duration_minutes.value=60;form.elements.attempts_allowed.value=1;form.elements.points_correct.value=1;form.elements.grade_scale.value=20;form.elements.allow_download_after.checked=true;form.elements.end_on_tab_change.checked=true;form.querySelector("#virtual-answer-key").value="";virtualRenderAssignees();}
@@ -306,10 +355,27 @@ async function virtualDuplicateExam(examId){
   const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
   try{const [{data:key,error:keyError},{data:assigned,error:assignedError},{data:blob,error:pdfError},{data:detail,error:detailError}]=await Promise.all([sb.from("virtual_exam_answer_keys").select("answers").eq("exam_id",examId).single(),sb.from("virtual_exam_assignments").select("student_id").eq("exam_id",examId),sb.storage.from(VIRTUAL_EXAM_BUCKET).download(exam.pdf_path),sb.from("virtual_exams").select("*").eq("id",examId).single()]);if(keyError)throw keyError;if(assignedError)throw assignedError;if(pdfError)throw pdfError;if(detailError)throw detailError;
     const file=new File([blob],`${exam.title}.pdf`,{type:"application/pdf"}),form=virtualOpenCreateExam(),page=document.querySelector("#virtual-exam-editor-page");for(const name of ["title","description","question_count","option_count","duration_minutes","attempts_allowed"])form.elements[name].value=name==="title"?`${exam.title} (copia)`:exam[name]??"";for(const name of ["points_correct","points_incorrect","points_blank","grade_scale","grade_decimals"])form.elements[name].value=detail[name];for(const name of ["publish_results","show_answer_key","allow_download_before","allow_download_during","allow_download_after","require_fullscreen","end_on_tab_change","end_on_focus_loss","end_on_fullscreen_exit"])form.elements[name].checked=Boolean(detail[name]);const transfer=new DataTransfer();transfer.items.add(file);form.elements.pdf.files=transfer.files;page.querySelector("#virtual-pdf-file-name").textContent=`${file.name} · ${(file.size/1024/1024).toFixed(1)} MB`;page.querySelector("#virtual-answer-key").value=(key.answers||[]).map((answer,index)=>`${index+1}. ${String.fromCharCode(65+answer)}`).join("\n");virtualRenderAssignees((assigned||[]).map(row=>row.student_id));virtualValidateAndPreviewKey(page);
-  }catch(error){alert(`No se pudo duplicar: ${translateError(error)}`);}
+    virtualShowTeacherToast("Copia preparada. Revisa y guarda el borrador para crear el examen duplicado.","info");
+  }catch(error){console.error("Duplicar examen:",error);virtualShowTeacherToast(`No se pudo duplicar el examen. ${virtualExamOperationError(error)}`,"error");}
 }
 
-async function virtualDeleteExam(examId){if(!confirm("¿Eliminar este examen? Solo se permite si todavía no tiene intentos."))return;try{const {error}=await sb.rpc("delete_virtual_exam",{target_exam_id:examId});if(error)throw error;await virtualLoadTeacherExams();}catch(error){alert(`No se pudo eliminar: ${translateError(error)}`);}}
+async function virtualDeleteExam(examId,attemptCount=0,confirmed=false){const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;if(!confirmed){virtualConfirmTeacherAction({kind:"delete",exam,hasAttempts:attemptCount>0,onConfirm:()=>virtualDeleteExam(examId,attemptCount,true)});return;}const {error}=await sb.rpc("delete_virtual_exam",{target_exam_id:examId});if(error)throw error;await virtualLoadTeacherExams();virtualShowTeacherToast("Examen eliminado correctamente.");}
+
+function virtualOpenExamActionMenu(trigger,attemptCount=0){
+  document.querySelector("#virtual-exam-action-menu")?.remove();const examId=trigger.dataset.examMenuToggle,exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
+  const published=exam.published&&!exam.archived,archived=exam.archived;
+  const actions=published?[["edit","Editar examen","edit"],["results","Resultados","results"],["students","Administrar estudiantes","users"],["duplicate","Duplicar examen","copy"],["archive","Archivar examen","archive"]]:archived?[["restore","Restaurar examen","archive"]]:[["edit","Editar examen","edit"],["duplicate","Duplicar examen","copy"],["publish","Publicar examen","results"]];
+  const menu=document.createElement("div");menu.id="virtual-exam-action-menu";menu.className="virtual-action-portal";menu.setAttribute("role","menu");menu.setAttribute("aria-label",`Acciones para ${exam.title}`);
+  menu.innerHTML=`${actions.map(([action,label,icon])=>`<button type="button" role="menuitem" data-menu-action="${action}">${virtualAdminIcon(icon)}<span>${label}</span></button>`).join("")}<button class="destructive" type="button" role="menuitem" data-menu-action="delete">${virtualAdminIcon("trash")}<span>Eliminar examen</span></button>`;
+  document.body.append(menu);trigger.setAttribute("aria-expanded","true");
+  const place=()=>{const rect=trigger.getBoundingClientRect(),box=menu.getBoundingClientRect(),pad=8;let left=Math.min(Math.max(pad,rect.right-box.width),innerWidth-box.width-pad),top=rect.bottom+6;if(top+box.height>innerHeight-pad&&rect.top-box.height-6>=pad)top=rect.top-box.height-6;menu.style.left=`${left}px`;menu.style.top=`${Math.max(pad,top)}px`;};place();
+  const close=({restoreFocus=false}={})=>{menu.remove();trigger.setAttribute("aria-expanded","false");document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",keys,true);if(restoreFocus)trigger.focus();};
+  const outside=event=>{if(!menu.contains(event.target)&&!trigger.contains(event.target))close();};
+  const keys=event=>{const buttons=[...menu.querySelectorAll('[role="menuitem"]')],index=buttons.indexOf(document.activeElement);if(event.key==="Escape"){event.preventDefault();close({restoreFocus:true});}else if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();buttons[(index+(event.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length].focus();}else if(event.key==="Home"||event.key==="End"){event.preventDefault();buttons[event.key==="Home"?0:buttons.length-1].focus();}};
+  document.addEventListener("pointerdown",outside,true);document.addEventListener("keydown",keys,true);menu.addEventListener("click",event=>{const button=event.target.closest("[data-menu-action]");if(!button)return;const action=button.dataset.menuAction;close();if(action==="edit")void virtualEditExam(examId);if(action==="results")virtualOpenExamResults(examId);if(action==="students")void virtualOpenStudentManager(examId);if(action==="duplicate")void virtualDuplicateExam(examId);if(action==="archive")void virtualArchiveExam(examId,true);if(action==="restore")void virtualArchiveExam(examId,false);if(action==="publish")void virtualEditExam(examId).then(()=>{if(!document.querySelector("#virtual-exam-editor-page")?.classList.contains("hidden"))virtualRenderWizardStep(6);});if(action==="delete")void virtualDeleteExam(examId,attemptCount);});
+  menu.querySelector("[role=menuitem]")?.focus();
+  window.addEventListener("resize",place,{once:true});window.addEventListener("scroll",()=>close(),{once:true,capture:true});
+}
 
 async function virtualOpenStudentManager(examId){
   const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
@@ -317,8 +383,8 @@ async function virtualOpenStudentManager(examId){
     const dialog=document.createElement("dialog");dialog.id="virtual-assignment-dialog";dialog.className="virtual-assignment-dialog";const selected=new Set((assigned||[]).map(row=>row.student_id));
     dialog.innerHTML=`<form method="dialog" id="virtual-assignment-form"><header><div><span class="eyebrow">PARTICIPANTES</span><h2>Administrar estudiantes</h2><p>${esc(exam.title)}</p></div><button class="icon-btn" value="cancel" aria-label="Cerrar">×</button></header><label class="virtual-assignee-all"><input type="checkbox" id="virtual-assignment-all"> Seleccionar todos</label><div class="virtual-assignment-list">${studentProfiles.filter(profile=>profile.role==="student").map(profile=>`<label><input type="checkbox" name="student" value="${esc(profile.id)}" ${selected.has(profile.id)?"checked":""}><span>${esc(profile.full_name||profile.email||"Estudiante")}</span><small>${esc(profile.email||"")}</small></label>`).join("")}</div><p class="virtual-form-status" id="virtual-assignment-status" role="status"></p><footer><button class="btn secondary" value="cancel">Cancelar</button><button class="btn primary" id="virtual-assignment-save" type="button">Guardar participantes</button></footer></form>`;
     document.body.append(dialog);dialog.showModal();dialog.querySelector("#virtual-assignment-all").addEventListener("change",event=>dialog.querySelectorAll('[name="student"]').forEach(input=>input.checked=event.target.checked));
-    dialog.querySelector("#virtual-assignment-save").addEventListener("click",async()=>{const button=dialog.querySelector("#virtual-assignment-save"),ids=[...dialog.querySelectorAll('[name="student"]:checked')].map(input=>input.value);if(!ids.length){virtualSetStatus("#virtual-assignment-status","Selecciona al menos un estudiante.","error");return;}button.disabled=true;try{const {error:saveError}=await sb.rpc("set_independent_virtual_exam_assignments",{target_exam_id:examId,assigned_students:ids});if(saveError)throw saveError;dialog.close();await virtualLoadTeacherExams();}catch(saveError){virtualSetStatus("#virtual-assignment-status",translateError(saveError),"error");button.disabled=false;}});
-  }catch(error){alert(`No se pudieron cargar los participantes: ${translateError(error)}`);}
+    dialog.querySelector("#virtual-assignment-save").addEventListener("click",async()=>{const button=dialog.querySelector("#virtual-assignment-save"),ids=[...dialog.querySelectorAll('[name="student"]:checked')].map(input=>input.value);if(!ids.length){virtualSetStatus("#virtual-assignment-status","Selecciona al menos un estudiante.","error");return;}button.disabled=true;try{const {error:saveError}=await sb.rpc("set_independent_virtual_exam_assignments",{target_exam_id:examId,assigned_students:ids});if(saveError)throw saveError;dialog.close();await virtualLoadTeacherExams();virtualShowTeacherToast("Participantes actualizados.");}catch(saveError){console.error("Guardar participantes:",saveError);virtualSetStatus("#virtual-assignment-status",virtualExamOperationError(saveError),"error");button.disabled=false;}});
+  }catch(error){console.error("Cargar participantes del examen:",error);virtualShowTeacherToast(`No se pudieron cargar los participantes. ${virtualExamOperationError(error)}`,"error");}
 }
 
 function virtualParseKey(text, questionCount, optionCount) {
@@ -399,14 +465,13 @@ async function virtualSaveExam(publish){
   const settings={title:val("title").trim(),description:val("description").trim(),question_count:qCount,option_count:oCount,duration_minutes:Number(val("duration_minutes")),opens_at:opens,closes_at:closes,attempts_allowed:Number(val("attempts_allowed")),points_correct:Number(val("points_correct")),points_incorrect:Number(val("points_incorrect")),points_blank:Number(val("points_blank")),grade_scale:Number(val("grade_scale")),grade_decimals:Number(val("grade_decimals")),publish_results:checked("publish_results"),show_answer_key:checked("show_answer_key"),allow_download_before:checked("allow_download_before"),allow_download_during:checked("allow_download_during"),allow_download_after:checked("allow_download_after"),require_fullscreen:checked("require_fullscreen"),end_on_tab_change:checked("end_on_tab_change"),end_on_focus_loss:checked("end_on_focus_loss"),end_on_fullscreen_exit:checked("end_on_fullscreen_exit")};
   const buttons=[page.querySelector("#virtual-save-draft"),page.querySelector("#virtual-publish-exam")];buttons.forEach(button=>button.disabled=true);
   try{
-    if(publish&&!confirm("¿Publicar este examen para los estudiantes seleccionados?"))return;
     virtualSetStatus(status,publish?"Guardando y preparando la publicación…":"Guardando borrador…","loading");
     const parsedAnswers=key.error?virtualLooseKeyArray(page.querySelector("#virtual-answer-key").value,qCount,oCount):key.answers;
     const {data,error}=await sb.rpc("save_independent_virtual_exam_draft",{target_exam_id:virtualExamEditingId||null,exam_changes:settings,pdf_path:virtualExamDraftPdfPath||null,assigned_students:studentIds,answer_key:parsedAnswers,verify_for_publish:Boolean(publish)});if(error)throw error;
     const examId=data;
     if(file){virtualSetStatus(page.querySelector("#virtual-exam-upload-status"),"Subiendo el PDF…","loading");const {error:uploadError}=await sb.storage.from(VIRTUAL_EXAM_BUCKET).upload(virtualExamDraftPdfPath,file,{contentType:"application/pdf",upsert:Boolean(virtualExamEditingId)});if(uploadError)throw uploadError;virtualExamPdfExists=true;}
     if(publish){const {error:publishError}=await sb.rpc("publish_virtual_exam",{target_exam_id:examId});if(publishError)throw publishError;}
-    virtualSetStatus("#virtual-exam-list-status",publish?"Examen publicado y asignado correctamente.":"Borrador guardado correctamente.","success");virtualExamEditingId="";virtualExamTeacherPage="list";virtualShowExamList();await virtualLoadTeacherExams();
+    virtualSetStatus("#virtual-exam-list-status",publish?"Examen publicado y asignado correctamente.":"Borrador guardado correctamente.","success");virtualShowTeacherToast(publish?"Examen publicado y asignado correctamente.":"Borrador guardado correctamente.");virtualExamEditingId="";virtualExamTeacherPage="list";virtualShowExamList();await virtualLoadTeacherExams();
   }catch(error){console.error("Guardar examen virtual:",error);virtualSetStatus(status,`No se pudo ${publish?"publicar":"guardar"} el examen. ${virtualExamOperationError(error)}`,"error");}
   finally{buttons.forEach(button=>button.disabled=false);}
 }

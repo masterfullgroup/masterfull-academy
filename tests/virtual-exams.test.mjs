@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const source = readFileSync(new URL("../virtual-exams.js", import.meta.url), "utf8");
-const context = { window: { addEventListener() {} }, console, esc: value => String(value ?? "") };
+const context = { window: { addEventListener() {} }, console, esc: value => String(value ?? ""), translateError: () => "Error traducido" };
 runInNewContext(source, context);
 
 const parsed = context.virtualParseKey("1. A\n2. C\n3. D", 3, 5);
@@ -38,6 +38,9 @@ assert.match(independentMigration, /create or replace function public\.create_in
 assert.match(independentMigration, /values\(null,auth\.uid\(\)/);
 assert.match(independentMigration, /create or replace function public\.update_independent_virtual_exam/);
 assert.match(independentMigration, /create or replace function public\.delete_virtual_exam/);
+const deleteFunction = independentMigration.match(/create or replace function public\.delete_virtual_exam[\s\S]*?\n\$\$;/)?.[0] || "";
+assert.match(deleteFunction, /e\.teacher_id<>auth\.uid\(\) or not public\.is_teacher\(\)/, "El borrado debe validar rol y propiedad del examen.");
+assert.match(deleteFunction, /if exists\(select 1 from public\.virtual_exam_attempts where exam_id=e\.id\) then raise exception 'No se puede eliminar un examen con intentos; archívalo para conservar su historial\.'/i, "El borrado protege el historial si hay intentos.");
 assert.match(independentMigration, /create or replace function public\.set_independent_virtual_exam_assignments/);
 assert.match(independentMigration, /e\.course_id is null and public\.is_virtual_exam_assigned/);
 assert.match(independentMigration, /published_at timestamptz/);
@@ -45,6 +48,15 @@ assert.match(independentMigration, /p\.role='student'/);
 const createGrant = independentMigration.match(/grant execute on function public\.create_independent_virtual_exam\(([^)]*)\)/)?.[1] || "";
 assert.equal((createGrant.match(/boolean/g) || []).length, 9, "La firma de permisos debe coincidir con los nueve controles booleanos de creación.");
 assert.match(source, /save_independent_virtual_exam_draft/);
+assert.match(source, /function virtualOpenExamActionMenu\(/, "Las acciones administrativas se renderizan en un menú flotante.");
+assert.match(source, /position=\"menu\"|setAttribute\("role","menu"\)/, "El portal de acciones expone semántica de menú accesible.");
+assert.match(source, /data-exam-page/, "La lista administrativa ofrece paginación.");
+assert.match(source, /data-exam-archived/, "Los indicadores incluyen archivados.");
+assert.match(source, /function virtualConfirmTeacherAction\(/, "Las operaciones sensibles usan diálogo de confirmación.");
+assert.match(source, /function virtualShowTeacherToast\(/, "Las operaciones administrativas notifican su resultado.");
+assert.equal(context.virtualExamOperationError({ code: "55000", message: "No se puede eliminar un examen con intentos; archívalo para conservar su historial." }), "Este examen tiene intentos registrados y no se puede eliminar sin borrar el historial académico. Archívalo para conservar sus resultados.");
+assert.equal(context.virtualExamOperationError({ code: "42501", message: "Examen no autorizado." }), "No tienes autorización para realizar esta acción en este examen.");
+assert.ok(source.includes("Este examen tiene intentos y resultados asociados. El historial debe conservarse"), "El diálogo de borrado debe explicar la protección del historial.");
 assert.match(source, /\.is\("course_id",null\)/);
 assert.match(source, /Seleccionar todos los estudiantes autorizados/);
 assert.match(source, /set_independent_virtual_exam_assignments/);
@@ -71,6 +83,10 @@ assert.doesNotMatch(source.slice(source.indexOf('id="virtual-exam-create-form"')
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 assert.doesNotMatch(html, /Cursos con evaluaciones|teacher-exam-course-list/);
 const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+assert.match(styles, /\.virtual-action-portal\{position:fixed;z-index:12000/, "El menú debe escapar del overflow de tabla mediante posicionamiento flotante.");
+assert.match(styles, /\.virtual-exam-pagination\{display:flex/, "Los controles de paginación deben tener estilo y espacio propios.");
+assert.match(styles, /@media\(max-width:600px\)\{\.virtual-list-heading/, "La página de administración adapta sus controles a móvil.");
+assert.match(styles, /body\.teacher-shell-mode\.app-shell-mode:has\(\.shell-teacher-nav\) \.shell-nav-item\.active/, "El ajuste de navegación queda limitado al sidebar del profesor.");
 assert.match(styles, /\.virtual-wizard-layout\{[^}]*grid-template-columns:260px minmax\(0,1fr\)/);
 assert.match(styles, /@media\(max-width:820px\)\{\.virtual-wizard-layout\{grid-template-columns:minmax\(0,1fr\)/);
 assert.match(styles, /@media\(max-width:560px\)/);
@@ -80,7 +96,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-18/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-01/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
