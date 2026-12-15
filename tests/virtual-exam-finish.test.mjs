@@ -43,17 +43,21 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
     virtualReleaseScreenWakeLock:async()=>{},renderVirtualExamStudentPage(){shown.push("student-exams-list");},IntersectionObserver:class{},URL:{},Blob:class{},File:class{},DataTransfer:class{}};
   vm.createContext(resultContext);vm.runInContext(source,resultContext);
   resultContext.renderVirtualExamStudentPage=()=>shown.push("student-exams-list");
-  resultContext.sb={rpc:async name=>name==="finish_virtual_exam"?{data:{attempt_id:"attempt-real",status:"submitted",grade:17.5,correct:14,incorrect:3,blank:3,completion_reason:"Entregado",finished_at:"2026-12-14T12:00:00Z"},error:null}:{data:null,error:null}};
-  vm.runInContext('activeVirtualExam={attempt:{attempt_id:"attempt-real"},exam:{id:"exam-real",title:"Examen UMBRAL",grade_scale:20,publish_results:true,show_answer_key:false}};virtualTimer=11;virtualHeartbeat=12;virtualSaveTimer=13;virtualFlushPending=async()=>{}',resultContext);
+  let serverFinish={attempt_id:"attempt-real",status:"submitted",grade:17.5,correct:14,incorrect:3,blank:3,completion_reason:"Entregado",finished_at:"2026-12-14T13:02:03Z"};
+  resultContext.sb={rpc:async name=>name==="finish_virtual_exam"?{data:serverFinish,error:null}:{data:null,error:null}};
+  vm.runInContext('activeVirtualExam={attempt:{attempt_id:"attempt-real",started_at:"2026-12-14T12:00:00Z"},exam:{id:"exam-real",title:"Examen UMBRAL",grade_scale:20,publish_results:true,show_answer_key:false}};virtualTimer=11;virtualHeartbeat=12;virtualSaveTimer=13;virtualFlushPending=async()=>{}',resultContext);
   assert.equal(await resultContext.virtualFinishStudentExam("submitted","Entregado"),true,"La vista solo cambia tras confirmación de cierre del servidor.");
   assert.deepEqual(shown,["virtual-exam-result-view"]);
   assert.match(resultContent.innerHTML,/Examen UMBRAL/);
   assert.match(resultContent.innerHTML,/Examen finalizado/);
   assert.match(resultContent.innerHTML,/17\.5/);
+  assert.match(resultContent.innerHTML,/Tiempo empleado/);
+  assert.match(resultContent.innerHTML,/01:02:03/);
   assert.match(resultContent.innerHTML,/14/);
   assert.match(resultContent.innerHTML,/class="incorrect"/);
   assert.match(resultContent.innerHTML,/class="blank"/);
   assert.doesNotMatch(resultContent.innerHTML,/Finalizar examen|EVALUACIÓN EN CURSO|TIEMPO RESTANTE|Ficha digital|PDF/);
+  assert.ok(resultContent.innerHTML.indexOf("class=\"virtual-exam-final-score\"")<resultContent.innerHTML.indexOf("class=\"virtual-exam-final-time\"")&&resultContent.innerHTML.indexOf("class=\"virtual-exam-final-time\"")<resultContent.innerHTML.indexOf("class=\"virtual-exam-final-counts\""),"El tiempo debe ir entre el puntaje y las estadísticas.");
   assert.equal(answers.innerHTML,"","El resultado no se debe insertar en la ficha de respuestas.");
   assert.equal(doc.onvisibilitychange,null);
   assert.equal(doc.onfullscreenchange,null);
@@ -65,16 +69,31 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   assert.equal(vm.runInContext("activeVirtualExam",resultContext),null);
   assert.equal(classes.has("virtual-exam-result-mode"),true);
   assert.ok(stored.has("masterfull_virtual_exam_last_result"),"Debe guardar una referencia al resultado para restaurarlo tras actualizar.");
-  vm.runInContext('virtualStudentExams=[{id:"exam-real",title:"Examen UMBRAL",grade_scale:20}];virtualStudentAttempts=[{id:"attempt-real",exam_id:"exam-real",status:"submitted",grade:17.5,correct_count:14,incorrect_count:3,blank_count:3,publish_results:true}]',resultContext);
+  vm.runInContext('virtualStudentExams=[{id:"exam-real",title:"Examen UMBRAL",grade_scale:20}];virtualStudentAttempts=[{id:"attempt-real",exam_id:"exam-real",status:"submitted",started_at:"2026-12-14T12:00:00Z",finished_at:"2026-12-14T13:02:03Z",elapsed_seconds:3723,grade:17.5,correct_count:14,incorrect_count:3,blank_count:3,publish_results:true}]',resultContext);
   assert.equal(resultContext.virtualRestoreLastExamResult(),true,"Al recargar, se restaura el resultado desde el historial confirmado por Supabase.");
   assert.match(resultContent.innerHTML,/17\.5/);
+  assert.match(resultContent.innerHTML,/01:02:03/);
   button.handler();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(stored.has("masterfull_virtual_exam_last_result"),false,"Volver a exámenes debe cerrar la vista persistida.");
   assert.ok(shown.includes("student-exams-list"));
+
+  serverFinish={attempt_id:"attempt-auto",status:"timed_out",grade:12,correct:10,incorrect:2,blank:4,completion_reason:"Tiempo agotado",finished_at:"2026-12-14T12:44:00Z"};
+  vm.runInContext('virtualExamFinishBusy=false;activeVirtualExam={attempt:{attempt_id:"attempt-auto",started_at:"2026-12-14T12:00:00Z"},exam:{id:"exam-real",title:"Examen UMBRAL",grade_scale:20,publish_results:true,show_answer_key:false}};virtualTimer=21;virtualHeartbeat=22;virtualSaveTimer=23',resultContext);
+  assert.equal(await resultContext.virtualFinishStudentExam("timed_out","Tiempo agotado",true),true,"El cierre automático debe usar los mismos datos de inicio y fin del servidor.");
+  assert.match(resultContent.innerHTML,/00:44:00/);
 }
 
 assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/id="virtual-exam-result-view"/);
 assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/body\.virtual-exam-result-mode>main\{[^}]*place-items:center/);
+const finishSource=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
+assert.equal(context.virtualExamElapsedSeconds("2026-12-14T12:00:00Z","2026-12-14T13:02:03Z"),3723);
+assert.equal(context.virtualFormatExamElapsedTime(360000),"100:00:00");
+assert.equal(context.virtualFormatExamElapsedTime(null),"--:--:--");
+assert.match(finishSource,/virtualFetchStudentExamHistory\(\)[\s\S]*?elapsed_seconds/);
+const elapsedMigration=fs.readFileSync(new URL("../supabase/migrations/20261214010000_virtual_exam_elapsed_time.sql",import.meta.url),"utf8");
+assert.match(elapsedMigration,/elapsed_seconds integer generated always as/);
+assert.match(elapsedMigration,/finished_at - started_at/);
+assert.match(elapsedMigration,/a\.elapsed_seconds/);
 
 console.log("OK: cierre confirmado muestra resultados aislados, detiene vigilancia y se restaura tras recargar");

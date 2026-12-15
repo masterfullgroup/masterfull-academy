@@ -14015,6 +14015,11 @@ body.virtual-exam-result-mode>main{display:grid;width:100%;max-width:none;min-he
 .virtual-exam-final-score small{color:#596b79;font-size:14px;font-weight:600}
 .virtual-exam-final-score strong{color:#10354c;font-size:clamp(38px,7vw,58px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
 .virtual-exam-final-score strong span{color:#71808d;font-size:.42em;font-weight:650}
+.virtual-exam-final-time{display:flex;min-height:66px;align-items:center;gap:14px;padding:12px 18px;border:1px solid #dce5ea;border-radius:10px;background:#fff;color:#10354c}
+.virtual-exam-final-time svg{width:26px;height:26px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.virtual-exam-final-time span{display:grid;gap:3px}
+.virtual-exam-final-time small{color:#596b79;font-size:13px;font-weight:600}
+.virtual-exam-final-time strong{color:#10354c;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .virtual-exam-final-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .virtual-exam-final-counts article{display:grid;gap:8px;min-width:0;padding:15px 12px;border:1px solid #dce5ea;border-radius:10px;background:#fff;text-align:center}
 .virtual-exam-final-counts small{font-size:13px;font-weight:650}

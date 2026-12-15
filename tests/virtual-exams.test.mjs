@@ -59,6 +59,12 @@ assert.match(preflightMigration, /grant execute on function public\.check_virtua
 const preflightFunction = preflightMigration.match(/create or replace function public\.check_virtual_exam_start[\s\S]*?\n\$\$;/)?.[0] || "";
 assert.ok(preflightFunction);
 assert.doesNotMatch(preflightFunction, /insert\s+into\s+public\.virtual_exam_attempts/i, "La consulta informativa no debe consumir intentos.");
+const elapsedMigration = readFileSync(new URL("../supabase/migrations/20261214010000_virtual_exam_elapsed_time.sql", import.meta.url), "utf8");
+assert.match(elapsedMigration, /elapsed_seconds integer generated always as/);
+assert.match(elapsedMigration, /finished_at - started_at/);
+assert.match(elapsedMigration, /create or replace view public\.student_virtual_exam_history[\s\S]*?a\.elapsed_seconds/);
+assert.match(source, /\$\{columns\},elapsed_seconds/);
+assert.match(source, /virtualStudentAttempts\.find\(item=>item\.exam_id===examId&&item\.status!=="active"\)/);
 assert.doesNotMatch(source.slice(source.indexOf('id="virtual-exam-create-form"'), source.indexOf('</form>')), /name="course_id"/);
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 assert.doesNotMatch(html, /Cursos con evaluaciones|teacher-exam-course-list/);
@@ -72,7 +78,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-08/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-09/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
