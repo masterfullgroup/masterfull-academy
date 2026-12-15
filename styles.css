@@ -14410,3 +14410,35 @@ body.virtual-review-open{overflow:hidden}
 .virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-status{display:block;flex:none;max-width:280px;color:#526b78;font-size:12px;line-height:1.45;text-align:right}
 @media(max-width:620px){.virtual-attempt-detail-actions{grid-template-columns:minmax(0,1fr)}.virtual-attempt-detail-actions>.virtual-retry-action{width:100%;min-width:0}.virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-button{width:100%;min-width:0;font-size:16px}.virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-status{max-width:none;text-align:center}}
 @media(prefers-reduced-motion:reduce){.virtual-attempt-detail-actions .virtual-retry-button{transition:none}}
+
+/* Compact, grouped security and PDF permission controls. */
+.virtual-security-block{display:grid;gap:12px;margin:0;padding:0 0 16px;border:0;border-bottom:1px solid #d8e2e6}
+.virtual-security-block+.virtual-security-block{padding-top:16px}
+.virtual-security-heading{display:flex;align-items:center;gap:9px}
+.virtual-security-heading svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:#176780;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.virtual-security-heading h4{margin:0;color:#163e52;font-size:18px;font-weight:700;line-height:1.35}
+.virtual-security-rule-group{display:grid;gap:0;min-width:0;margin:0;padding:0;border:0}
+.virtual-security-rule-group legend{padding:0 0 5px;color:#496471;font-size:13px;font-weight:650}
+.virtual-security-block .virtual-setting-row:has(input:checked){border-radius:5px;background:#f1f7f9}
+.virtual-security-rule-group .virtual-setting-row{min-height:48px;grid-template-columns:minmax(0,1fr) 48px;gap:12px;margin:0;padding:8px 6px;border-top:1px solid #e5ecef}
+.virtual-security-rule-group .virtual-setting-copy strong{color:#244859;font-size:14px;font-weight:600;line-height:1.4}
+.virtual-security-rule-group .virtual-setting-copy small{color:#596e78;font-size:13px;line-height:1.4}
+.virtual-security-rule-group .virtual-switch{width:42px;height:24px;border:1px solid #98aab2;background:#dce4e7;transition:background-color .15s ease,border-color .15s ease}
+.virtual-security-rule-group .virtual-switch:after{top:2px;left:2px;width:18px;height:18px;transition:transform .15s ease}
+.virtual-security-rule-group input:checked+.virtual-switch{border-color:#176780;background:#176780}
+.virtual-security-rule-group input:checked+.virtual-switch:after{transform:translateX(18px)}
+.virtual-security-rule-group input:focus-visible+.virtual-switch{outline:3px solid #176780;outline-offset:3px}
+.virtual-security-help{margin:6px 6px 0;color:#596e78;font-size:13px;line-height:1.45}
+.virtual-security-download-options{display:grid;gap:0}
+.virtual-download-block .virtual-setting-row{min-height:48px;grid-template-columns:minmax(0,1fr) 48px;gap:12px;margin:0;padding:8px 6px;border-top:1px solid #e5ecef}
+.virtual-download-block .virtual-setting-copy strong{color:#244859;font-size:14px;font-weight:600;line-height:1.4}
+.virtual-download-block .virtual-switch{width:42px;height:24px;border:1px solid #98aab2;background:#dce4e7;transition:background-color .15s ease,border-color .15s ease}
+.virtual-download-block .virtual-switch:after{top:2px;left:2px;width:18px;height:18px;transition:transform .15s ease}
+.virtual-download-block input:checked+.virtual-switch{border-color:#176780;background:#176780}
+.virtual-download-block input:checked+.virtual-switch:after{transform:translateX(18px)}
+.virtual-download-block input:focus-visible+.virtual-switch{outline:3px solid #176780;outline-offset:3px}
+.virtual-info-security-scope{margin:0 0 8px;color:#73383a;font-size:13px;line-height:1.45}
+.virtual-exam-info-page>.virtual-info-security li{font-size:14px;line-height:1.5}
+@media(max-width:620px){.virtual-security-block{gap:10px;padding-bottom:13px}.virtual-security-block+.virtual-security-block{padding-top:13px}.virtual-security-heading h4{font-size:17px}.virtual-security-rule-group .virtual-setting-row,.virtual-download-block .virtual-setting-row{padding-inline:4px}}
+@media(prefers-reduced-motion:reduce){.virtual-security-rule-group .virtual-switch,.virtual-security-rule-group .virtual-switch:after,.virtual-download-block .virtual-switch,.virtual-download-block .virtual-switch:after{transition:none}}
+@media(forced-colors:active){.virtual-security-rule-group .virtual-switch,.virtual-download-block .virtual-switch{border:1px solid ButtonText}.virtual-security-rule-group input:checked+.virtual-switch,.virtual-download-block input:checked+.virtual-switch{background:Highlight}.virtual-security-rule-group input:focus-visible+.virtual-switch,.virtual-download-block input:focus-visible+.virtual-switch{outline:2px solid Highlight}}

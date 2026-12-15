@@ -278,10 +278,26 @@ const availableCard=context.virtualStudentCard({id:"exam-info",title:"Examen",qu
 assert.match(availableCard,/Ingresar al examen/);
 assert.doesNotMatch(availableCard,/Examen independiente/);
 assert.deepEqual(Array.from(context.virtualExamSecurityRules({end_on_tab_change:true,end_on_focus_loss:false,require_fullscreen:true,end_on_fullscreen_exit:false})), [
-  "Cambiar de pestaña finalizará automáticamente tu examen.",
-  "Debes permanecer en modo de pantalla completa durante toda la evaluación.",
-  "No está permitido rendir el examen simultáneamente desde otros dispositivos o sesiones."
+  "Si cambias de pestaña, el examen finalizará.",
+  "Mantén el examen en pantalla completa.",
+  "Rinde el examen desde una sola sesión."
 ]);
+assert.deepEqual(Array.from(context.virtualExamSecurityRules({end_on_tab_change:true,end_on_focus_loss:true,require_fullscreen:true,end_on_fullscreen_exit:true})), [
+  "No cambies a otra pestaña o ventana; el examen finalizará.",
+  "Mantén el examen en pantalla completa; salir hará que finalice.",
+  "Rinde el examen desde una sola sesión."
+], "Las advertencias activas se agrupan y la pantalla completa explica su regla de salida.");
+assert.deepEqual(Array.from(context.virtualExamSecurityRules({end_on_tab_change:false,end_on_focus_loss:false,require_fullscreen:false,end_on_fullscreen_exit:true})), [
+  "Si entras en pantalla completa, salir hará que finalice el examen.",
+  "Rinde el examen desde una sola sesión."
+], "Solo se muestran reglas activas y la salida de pantalla completa conserva su independencia.");
+assert.match(source,/aria-describedby="virtual-security-fullscreen-help"/);
+assert.match(source,/id="virtual-security-fullscreen-help"/);
+assert.match(source,/Estas reglas se aplican solo mientras el estudiante rinde el examen\./);
+assert.match(source,/Reglas durante el examen<\/h2><p class="virtual-info-security-scope">Se aplican solo mientras rindes el examen\./);
+assert.doesNotMatch(source,/Finalizar por pérdida de foco|detección de procesos externos|eventos de visibilidad/);
+assert.match(styles,/\.virtual-security-rule-group input:focus-visible\+\.virtual-switch\{outline:3px solid/);
+assert.match(styles,/@media\(forced-colors:active\)\{\.virtual-security-rule-group \.virtual-switch/);
 assert.equal(context.virtualExamPoints(-0.25,"negative"),"−0.25");
 assert.equal(context.virtualExamPoints(1.25,"negative"),"+1.25","El signo de configuración determina si la respuesta incorrecta bonifica o penaliza.");
 assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /Cierre pendiente de confirmación/);
