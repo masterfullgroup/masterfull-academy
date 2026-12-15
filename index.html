@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261214-01&virtual=20261215-04">
+  <link rel="stylesheet" href="styles.css?v=20261214-01&virtual=20261215-05">
 </head>
 <body class="session-loading">
   <header class="topbar">
@@ -236,10 +236,10 @@
     <section id="virtual-exam-view" class="view virtual-exam-view" aria-label="Examen en curso">
       <header class="virtual-exam-topbar">
         <div class="virtual-exam-topbar-title"><span class="eyebrow">EVALUACIÓN EN CURSO</span><strong id="virtual-exam-title"></strong></div>
-        <div class="virtual-exam-topbar-progress"><span id="virtual-exam-answered">0 de 0 respondidas</span><span class="virtual-exam-progress-track"><i id="virtual-exam-progress-bar"></i></span></div>
-        <div class="virtual-exam-clock"><small>TIEMPO RESTANTE</small><strong id="virtual-exam-clock">--:--</strong></div>
-        <span id="virtual-exam-save-status" class="virtual-exam-save-status" role="status" aria-live="polite">Iniciando…</span>
-        <button id="virtual-exam-submit" class="btn primary" type="button">Finalizar examen</button>
+        <div class="virtual-exam-topbar-progress"><span id="virtual-exam-answered"><strong data-answered>0</strong> de <strong data-total>0</strong> respondidas</span><span class="virtual-exam-progress-track"><i id="virtual-exam-progress-bar"></i></span></div>
+        <div class="virtual-exam-clock"><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>TIEMPO RESTANTE</small><strong id="virtual-exam-clock">--:--:--</strong></div>
+        <span id="virtual-exam-save-status" class="virtual-exam-save-status" role="status" aria-live="polite" title="Iniciando…"><svg class="status-icon status-icon-saved" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><svg class="status-icon status-icon-loading" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><svg class="status-icon status-icon-alert" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span data-status-message>Iniciando…</span></span>
+        <button id="virtual-exam-submit" class="btn primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 4v10l-4 4H7l-4-4V7z"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Finalizar examen</span></button>
       </header>
       <div class="virtual-exam-workspace">
         <section class="virtual-exam-pdf-panel" aria-label="Documento del examen">
@@ -247,7 +247,7 @@
           <div id="virtual-pdf-scroll" class="virtual-pdf-scroll"><div id="virtual-pdf-pages" class="virtual-pdf-pages"><p class="virtual-exam-loading">Cargando documento…</p></div></div>
         </section>
         <div id="virtual-exam-splitter" class="virtual-exam-splitter" role="separator" aria-label="Ajustar paneles" aria-orientation="vertical" tabindex="0"></div>
-        <section class="virtual-exam-answer-panel" aria-label="Ficha de respuestas"><header><div><span class="eyebrow">RESPUESTAS</span><h2>Ficha digital</h2><small class="virtual-review-hint">⚑ Marca preguntas para revisarlas después</small></div><button id="virtual-exam-pending" class="btn secondary" type="button">Ir a pendiente</button></header><div id="virtual-exam-answer-list" class="virtual-exam-answer-list"></div></section>
+        <section class="virtual-exam-answer-panel" aria-label="Ficha de respuestas"><header><div><h2>Ficha digital</h2><small class="virtual-review-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h12l-2 4 2 4H5"/></svg>Marca preguntas para revisarlas después</small></div><button id="virtual-exam-pending" class="btn secondary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 10 4 4 4-4"/></svg><span>Ir a pendiente</span></button></header><div id="virtual-exam-answer-list" class="virtual-exam-answer-list"></div></section>
       </div>
     </section>
 
@@ -514,7 +514,7 @@
   <footer>Masterfull Academy · Plataforma educativa digital.</footer>
   <script src="config.js?v=20260831-01"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="virtual-exams.js?v=20261215-10"></script>
+  <script src="virtual-exams.js?v=20261215-11"></script>
   <script src="app.js?v=20260831-01&cache=20260905-01&virtual=20261213-01"></script>
 </body>
 </html>

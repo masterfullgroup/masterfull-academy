@@ -50,7 +50,9 @@ let virtualExamDeleteBusy = false;
 function virtualSetStatus(target, message, state = "") {
   const node = typeof target === "string" ? document.querySelector(target) : target;
   if (!node) return;
-  node.textContent = message;
+  const statusMessage=node.id==="virtual-exam-save-status"?node.querySelector("[data-status-message]"):null;
+  if(statusMessage)statusMessage.textContent=message;else node.textContent = message;
+  if(node.id==="virtual-exam-save-status")node.title=message;
   node.dataset.state = state;
 }
 
@@ -961,7 +963,7 @@ async function virtualOpenStudentExam(exam,attempt,state){
   document.querySelector("#virtual-pdf-download").disabled=!attempt.allow_download_during;
   await virtualRenderPdf(virtualPdfSignedUrl);
   const remaining=()=>Math.max(0,Math.ceil((Date.parse(attempt.expires_at)-(Date.now()+virtualServerOffset))/1000));
-  virtualExamTick=async()=>{const seconds=remaining();const minutes=Math.floor(seconds/60);document.querySelector("#virtual-exam-clock").textContent=`${String(Math.floor(minutes/60)).padStart(2,"0")}:${String(minutes%60).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;document.querySelector("#virtual-exam-clock").classList.toggle("danger",seconds<=60);if(seconds===0)await virtualFinishStudentExam("timed_out","Tiempo agotado");};
+  virtualExamTick=async()=>{const seconds=remaining();const minutes=Math.floor(seconds/60),clock=document.querySelector("#virtual-exam-clock"),clockCard=clock.closest(".virtual-exam-clock");clock.textContent=`${String(Math.floor(minutes/60)).padStart(2,"0")}:${String(minutes%60).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;clock.classList.toggle("warning",seconds<=600&&seconds>300);clock.classList.toggle("danger",seconds<=300);clockCard?.classList.toggle("warning",seconds<=600&&seconds>300);clockCard?.classList.toggle("danger",seconds<=300);if(seconds===0)await virtualFinishStudentExam("timed_out","Tiempo agotado");};
   clearInterval(virtualTimer);virtualTimer=setInterval(virtualExamTick,1000);virtualExamTick();
   clearInterval(virtualHeartbeat);virtualHeartbeat=setInterval(virtualTouchAttempt,15000);
   virtualBindSecurity(attempt);
@@ -986,7 +988,7 @@ function virtualAnswerClick(event){
 
 function virtualUpdateAnswerProgress(){
   if(!activeVirtualExam)return;const total=activeVirtualExam.exam.question_count;const answered=Object.keys(virtualAnswerMap).length;
-  document.querySelector("#virtual-exam-answered").textContent=`${answered} de ${total} respondidas`;
+  const answeredIndicator=document.querySelector("#virtual-exam-answered");answeredIndicator.querySelector("[data-answered]").textContent=answered;answeredIndicator.querySelector("[data-total]").textContent=total;
   document.querySelector("#virtual-exam-progress-bar").style.width=`${Math.round(answered/total*100)}%`;
 }
 

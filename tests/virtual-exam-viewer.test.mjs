@@ -56,9 +56,9 @@ assert.match(css,/body\.exam-in-progress > main \{[^}]*max-width:none/,"El exame
 assert.match(html,/Marca preguntas para revisarlas después/,"La ficha debe explicar el propósito de la bandera.");
 assert.match(source,/Marcar pregunta para revisar después/,"La bandera debe tener una etiqueta explícita.");
 assert.match(source,/virtualReviewToggle|data-review-question/);
-assert.match(html,/virtual-exams\.js\?v=20261215-10/);
+assert.match(html,/virtual-exams\.js\?v=20261215-11/);
 assert.match(html,/styles\.css\?v=20261214-01/);
-assert.match(html,/styles\.css\?v=20261214-01&virtual=20261215-04/);
+assert.match(html,/styles\.css\?v=20261214-01&virtual=20261215-05/);
 assert.match(html,/virtual-pdf-page-count/);
 assert.match(html,/virtual-pdf-zoom/);
 assert.match(html,/virtual-pdf-toolbar-group/);
@@ -70,6 +70,28 @@ assert.match(css,/\.virtual-exam-clock strong[^}]*font-variant-numeric:tabular-n
 assert.match(css,/\.virtual-exam-save-status\{[^}]*min-width:160px/,"El mensaje de guardado debe conservar un ancho fijo.");
 assert.match(css,/\.virtual-exam-topbar-progress,\.virtual-exam-save-status\{display:grid\}/,"Progreso y estado de guardado deben seguir visibles en tablet.");
 assert.match(css,/grid-template-areas:"title clock" "progress progress" "saved saved" "finish finish"/,"En móvil, el cronómetro, progreso, guardado y entrega deben quedar en filas estables.");
+assert.match(html,/class="virtual-exam-clock"><small><svg[\s\S]*?TIEMPO RESTANTE/,"El cronómetro debe tener un icono de reloj junto a su etiqueta.");
+assert.match(html,/id="virtual-exam-save-status"[\s\S]*?status-icon-saved[\s\S]*?data-status-message/,"El estado de guardado conserva iconos visibles al cambiar el texto.");
+assert.match(html,/id="virtual-exam-submit"[^>]*>[\s\S]*?<svg[\s\S]*?<span>Finalizar examen/);
+assert.doesNotMatch(html,/class="eyebrow">RESPUESTAS/,"La ficha digital no debe repetir un encabezado redundante.");
+assert.match(html,/virtual-review-hint"><svg[\s\S]*?Marca preguntas para revisarlas después/);
+assert.match(css,/\.virtual-exam-clock strong[^}]*font-size:44px[^}]*font-variant-numeric:tabular-nums/);
+assert.match(css,/\.virtual-exam-clock\.warning[\s\S]*?\.virtual-exam-clock\.danger/,"El cronómetro distingue advertencia y tiempo crítico sin animación intermitente.");
+assert.match(css,/\.virtual-exam-progress-track i\{background:#c33b4a/);
+assert.match(css,/\.virtual-exam-answer-panel>header\{position:sticky/);
+assert.match(source,/seconds<=600&&seconds>300/);
+assert.match(source,/seconds<=300/);
+assert.match(source,/answeredIndicator\.querySelector\("\[data-answered\]"\)/);
 assert.doesNotMatch(source.match(/function virtualAnswerClick\(event\)\{[\s\S]*?\n\}/)?.[0]||"",/virtualRenderAnswerSheet\(/,"Marcar una respuesta no debe reconstruir la pantalla ni tocar la barra superior.");
+
+{
+  const values={"[data-answered]":{textContent:"0"},"[data-total]":{textContent:"0"}},indicator={querySelector:selector=>values[selector]},progress={style:{width:"0%"}};
+  const document={querySelector:selector=>selector==="#virtual-exam-answered"?indicator:selector==="#virtual-exam-progress-bar"?progress:null};
+  const context=baseContext(document);
+  vm.runInContext('activeVirtualExam={exam:{question_count:4}};virtualAnswerMap={1:0,3:2}',context);context.virtualUpdateAnswerProgress();
+  assert.equal(values["[data-answered]"].textContent,2);
+  assert.equal(values["[data-total]"].textContent,4);
+  assert.equal(progress.style.width,"50%");
+}
 
 console.log("OK: controles del PDF, zoom, ajuste, posición y distribución de ancho completo");
