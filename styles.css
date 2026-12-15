@@ -14097,6 +14097,9 @@ body.virtual-exam-result-mode>main{display:grid;width:100%;max-width:none;min-he
 .virtual-info-dates p span{color:#5e7480;font-size:12px;font-weight:650}
 .virtual-info-dates p strong{color:#193d4f;font-size:14px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
 .virtual-exam-info-content .virtual-info-instructions p{margin:0;color:#344f5e;font-size:14px;line-height:1.6;white-space:pre-line}
+.virtual-exam-info-content .virtual-info-instructions ul{display:grid;gap:9px;margin:0;padding-left:22px;list-style:disc;color:#344f5e}
+.virtual-exam-info-content .virtual-info-instructions li{padding-left:3px;font-size:14px;line-height:1.55}
+.virtual-exam-info-content .virtual-info-instructions li::marker{color:#0284c7;font-size:1.05em}
 .virtual-exam-info-content .virtual-info-security{border-color:#f2c3c0;background:#fff0ef}
 .virtual-exam-info-content .virtual-info-security h2{color:#9f292e}
 .virtual-exam-info-content .virtual-info-security h2 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -14115,7 +14118,7 @@ body.virtual-exam-result-mode>main{display:grid;width:100%;max-width:none;min-he
 .virtual-exam-info-content .virtual-exam-info-message{flex:1;padding:0;background:transparent;color:#536c78;font-size:13px}
 .virtual-exam-info-content .virtual-exam-info-message[data-state="error"],.virtual-exam-info-content .virtual-exam-info-message[data-state="warning"]{padding:11px 13px;border-radius:8px}
 .virtual-exam-info-content .virtual-info-start-button{width:auto;min-width:220px;min-height:52px;flex:0 0 auto;gap:11px;padding:12px 22px;border:1px solid #103447;border-radius:9px;background:#103447;font-size:16px;font-weight:750;box-shadow:0 4px 12px #10344724}
-.virtual-exam-info-content .virtual-info-start-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.virtual-exam-info-content .virtual-info-start-button svg{display:block;width:18px;height:18px;flex:0 0 18px;fill:currentColor;stroke:none}
 .virtual-exam-info-content .virtual-info-start-button:hover:not(:disabled){border-color:#0a2939;background:#0a2939;box-shadow:0 6px 16px #10344735;transform:translateY(-1px)}
 .virtual-exam-info-content .virtual-info-start-button:focus-visible{outline:3px solid #0284c766;outline-offset:3px}
 .virtual-exam-info-content .virtual-info-start-button:disabled{border-color:#8a9aa2;background:#8a9aa2;color:#fff;box-shadow:none}
