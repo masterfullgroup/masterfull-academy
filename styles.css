@@ -13676,13 +13676,6 @@ body.teacher-shell-mode.app-shell-mode>main:has(#teacher-exams.active){padding-i
 .virtual-editor-shell{width:100%;max-width:none;margin:0;padding:24px 28px;border:1px solid #d8e3e7;border-radius:12px;background:#fff;box-shadow:none}
 .virtual-editor-header{gap:12px;padding-bottom:18px}
 .virtual-back-link{font-size:14px;font-weight:600}
-.virtual-editor-back-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:max-content;min-height:42px;margin:2px 0 1px;padding:0 16px;border:1px solid #c9d9e0;border-radius:9px;background:#fff;color:#17465c;font-size:15px;font-weight:650;line-height:1;box-shadow:0 1px 2px #12384c0d;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
-.virtual-editor-back-button svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.virtual-editor-back-button:hover{border-color:#9fbac6;background:#f2f8fa;box-shadow:0 3px 8px #12384c14;transform:translateY(-1px)}
-.virtual-editor-back-button:active{background:#e8f2f5;box-shadow:0 1px 2px #12384c0d;transform:translateY(0)}
-.virtual-editor-back-button:focus-visible{outline:3px solid #16708766;outline-offset:3px}
-.virtual-editor-back-button:disabled{border-color:#dce4e7;background:#f3f5f6;color:#75858d;box-shadow:none;cursor:not-allowed;transform:none}
-@media(prefers-reduced-motion:reduce){.virtual-editor-back-button{transition:none}.virtual-editor-back-button:hover,.virtual-editor-back-button:active{transform:none}}
 .virtual-editor-title h2{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
 .virtual-editor-title>span{font-size:14px;font-weight:500}
 .virtual-progress-track{height:5px}
@@ -14449,3 +14442,19 @@ body.virtual-review-open{overflow:hidden}
 @media(max-width:620px){.virtual-security-block{gap:10px;padding-bottom:13px}.virtual-security-block+.virtual-security-block{padding-top:13px}.virtual-security-heading h4{font-size:17px}.virtual-security-rule-group .virtual-setting-row,.virtual-download-block .virtual-setting-row{padding-inline:4px}}
 @media(prefers-reduced-motion:reduce){.virtual-security-rule-group .virtual-switch,.virtual-security-rule-group .virtual-switch:after,.virtual-download-block .virtual-switch,.virtual-download-block .virtual-switch:after{transition:none}}
 @media(forced-colors:active){.virtual-security-rule-group .virtual-switch,.virtual-download-block .virtual-switch{border:1px solid ButtonText}.virtual-security-rule-group input:checked+.virtual-switch,.virtual-download-block input:checked+.virtual-switch{background:Highlight}.virtual-security-rule-group input:focus-visible+.virtual-switch,.virtual-download-block input:focus-visible+.virtual-switch{outline:2px solid Highlight}}
+
+/* Shared secondary navigation action for back links across the app. */
+.secondary-nav-button{box-sizing:border-box;display:inline-flex;min-height:42px;align-items:center;justify-content:center;gap:9px;width:max-content;padding:0 15px;border:1px solid #c9d9e0;border-radius:9px;background:#fff;color:#17465c;font-family:inherit;font-size:15px;font-weight:650;line-height:1.2;text-decoration:none;box-shadow:0 1px 2px #12384c0d;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,transform .16s ease}
+.secondary-nav-button svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.secondary-nav-button:hover{border-color:#9fbac6;background:#f2f8fa;color:#123f55;text-decoration:none;box-shadow:0 3px 8px #12384c14;transform:translateY(-1px)}
+.secondary-nav-button:focus-visible{outline:3px solid #16708780;outline-offset:3px}
+.secondary-nav-button:active{background:#e8f2f5;box-shadow:0 1px 2px #12384c0d;transform:translateY(0)}
+.secondary-nav-button:disabled{border-color:#dce4e7;background:#f3f5f6;color:#687b84;box-shadow:none;cursor:not-allowed;transform:none}
+.secondary-nav-button--inverse{border-color:#ffffff70;background:#ffffff12;color:#fff;box-shadow:none}
+.secondary-nav-button--inverse:hover{border-color:#fff;background:#fff;color:#17465c;box-shadow:0 2px 6px #08253630}
+.secondary-nav-button--inverse:active{background:#e8f2f5;color:#17465c}
+.virtual-exam-info-page .virtual-info-back.secondary-nav-button{min-height:42px;padding:0 14px;font-size:14px}
+.virtual-exam-performance-page .virtual-performance-back.secondary-nav-button{min-height:44px;font-size:15px}
+@media(max-width:620px){.virtual-exam-info-page .virtual-info-back.secondary-nav-button{min-height:44px}.virtual-exam-performance-page .virtual-performance-back.secondary-nav-button{min-height:46px}}
+@media(prefers-reduced-motion:reduce){.secondary-nav-button{transition:none}.secondary-nav-button:hover,.secondary-nav-button:active{transform:none}}
+@media(forced-colors:active){.secondary-nav-button{border:1px solid ButtonText}.secondary-nav-button:focus-visible{outline-color:Highlight}}
