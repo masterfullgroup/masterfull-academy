@@ -73,10 +73,13 @@ const directDeleteSource=source.slice(source.indexOf("async function virtualDele
 assert.match(directDeleteSource,/sb\.rpc\("delete_virtual_exam"/);
 assert.match(directDeleteSource,/virtualConfirmTeacherAction/,"La eliminación definitiva requiere una confirmación explícita.");
 assert.match(directDeleteSource,/confirm_test_history:confirmTestHistory/);
-assert.match(directDeleteSource,/requiresTestConfirmation/);
+assert.match(directDeleteSource,/kind:"delete-test"/);
+assert.match(directDeleteSource,/virtualDeleteExam\(examId,true,true\)/,"Una sola confirmación autoriza el borrado del examen de prueba y su historial.");
+assert.doesNotMatch(directDeleteSource,/requiresTestConfirmation/,"El borrado no debe abrir una segunda ventana de confirmación.");
 assert.match(source,/kind==="delete-test"/);
-assert.match(source,/Confirmar y borrar historial/);
-assert.match(source,/Confirma solo si este examen es un registro de prueba/);
+assert.match(source,/Eliminar definitivamente/);
+assert.match(source,/Solo continúa si este es un registro de prueba/);
+assert.doesNotMatch(source,/Confirmar y borrar historial/);
 assert.equal((source.match(/async function virtualDeleteExam\(/g)||[]).length,1,"La ruta de borrado segura no debe ser reemplazada por otra función homónima.");
 assert.match(deleteDiagnosticsMigration,/No eres el propietario de este examen/);
 const adminDeleteMigration=readFileSync(new URL("../supabase/migrations/20261215020000_allow_admin_virtual_exam_deletion.sql",import.meta.url),"utf8");
@@ -151,7 +154,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-06/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261215-07/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
