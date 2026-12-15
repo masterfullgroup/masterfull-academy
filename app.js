@@ -2951,7 +2951,7 @@ async function deleteResult(databaseId) {
   }
 }
 function exportGrades() {
-  const rows = [["Alumno","Correo","Curso","Examen","Intento","Nota","Aciertos","Total","Tiempo usado","Motivo","Fecha"], ...filteredTeacherResults().map(g => [g.studentName,g.studentEmail,g.courseName,g.examTitle,g.attempt || 1,g.score,g.correct,g.total,g.secondsUsed || 0,g.completionReason || "",formatDate(g.date)])];
+  const rows = [["Alumno","Correo","Curso","Examen","Intento","Nota","Aciertos","Total","Tiempo usado","Motivo","Fecha"], ...filteredTeacherResults().map(g => [g.studentName,g.studentEmail,g.courseName,g.examTitle,g.attempt || 1,g.score,g.correct,g.total,g.secondsUsed || 0,g.completionReason ? virtualExamCompletionLabel(g.completionReason) : "",formatDate(g.date)])];
   download(rows.map(row => row.map(csvCell).join(",")).join("\n"), "notas-masterfull.csv", "text/csv;charset=utf-8");
 }
 
