@@ -78,7 +78,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-14/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261214-15/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -116,13 +116,16 @@ assert.match(pdfAmbiguityMigration, /pdf_path=coalesce\(nullif\(trim\(\$3\)/, "L
 assert.doesNotMatch(pdfAmbiguityMigration, /trim\(pdf_path\)/, "La función no debe volver a confundir el parámetro con la columna pdf_path.");
 
 const studentListing = context.virtualStudentCard({ id: "exam-1", title: "Prueba de Física", description: "Evaluación", question_count: 20, duration_minutes: 45, grade_scale: 20, allow_download_after: false }, { id: "attempt-1", attempt_number: 1, status: "submitted", publish_results: true, show_answer_key: true, grade: 18, correct_count: 18, incorrect_count: 1, blank_count: 1, completion_reason: "submitted" }, "finished");
-assert.match(studentListing, /18 \/ 20/);
-assert.match(studentListing, /class="correct"><strong>18<\/strong><small>Correctas/);
-assert.doesNotMatch(studentListing, /data-virtual-review|data-virtual-pdf/);
-assert.match(studentListing, /Tiempo empleado/);
+assert.match(studentListing, /Prueba de Física/);
+assert.match(studentListing, /Finalizado/);
+assert.match(studentListing, /20 preguntas/);
+assert.match(studentListing, /45 min/);
+assert.match(studentListing, /Ver resultado/);
+assert.doesNotMatch(studentListing, /18 \/ 20|Correctas|Incorrectas|En blanco|Tiempo empleado|Entregado por ti|Intento 1|virtual-student-result|data-tone=/);
 const studentCardSource=source.slice(source.indexOf("function virtualStudentCard("),source.indexOf("async function virtualStartStudentExam("));
-assert.doesNotMatch(studentCardSource,/data-virtual-review|data-virtual-pdf|Descargar PDF|Ver respuestas/);
-assert.match(studentCardSource,/virtualFormatExamElapsedTime\(elapsed\)/);
+assert.doesNotMatch(studentCardSource,/grade|correct_count|incorrect_count|blank_count|completion_reason|attempt_number|elapsed_seconds|virtual-student-result|virtualFormatExamElapsedTime/);
+assert.match(studentCardSource,/Apertura ·/);
+assert.match(studentCardSource,/Continuar examen/);
 const startInfoSource=source.slice(source.indexOf("async function renderVirtualExamInfoPage("),source.indexOf("function virtualAppendStudentGrades("));
 assert.doesNotMatch(startInfoSource,/virtual-exam-accept-conditions|virtual-info-accept|Recomendaciones técnicas|Resumen de la evaluación/);
 assert.match(startInfoSource,/data-can-start="\$\{canStart\}"/);
@@ -136,8 +139,12 @@ const standaloneResultSource=source.slice(source.indexOf("function virtualRender
 assert.match(standaloneResultSource,/data-virtual-review/);
 assert.match(standaloneResultSource,/data-virtual-pdf/);
 assert.match(standaloneResultSource,/virtual-exam-final-meta/);
-assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /aún no publica los resultados/);
-assert.doesNotMatch(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-2", status: "submitted", publish_results: false, show_answer_key: true, grade: 20 }, "finished"), /data-virtual-review/);
+const scheduledCard=context.virtualStudentCard({id:"exam-scheduled",title:"Examen programado",question_count:10,duration_minutes:30,opens_at:"2026-12-25T10:00:00Z"},null,"scheduled");
+assert.match(scheduledCard,/Programado/);
+assert.match(scheduledCard,/Apertura/);
+assert.doesNotMatch(scheduledCard,/data-virtual-info|Ver instrucciones/);
+assert.match(context.virtualStudentCard({id:"exam-progress",title:"Examen en curso",question_count:10,duration_minutes:30},{id:"attempt-progress",status:"active",attempt_number:1},"progress"),/Continuar examen/);
+assert.match(context.virtualStudentCard({id:"exam-finished",title:"Examen finalizado",question_count:10,duration_minutes:30},{id:"attempt-finished",status:"submitted",grade:20},"finished"),/Ver resultado/);
 assert.match(context.virtualExamCompletionLabel("tab_change"), /cambio de pestaña/i);
 assert.equal(context.virtualExamCompletionLabel("Cambio de pestaña detectado."), "Cerrado por cambio de pestaña");
 assert.equal(context.virtualExamCompletionLabel("fullscreen_exit"), "Cerrado por salir de pantalla completa");
@@ -154,14 +161,17 @@ assert.deepEqual(Array.from(context.virtualExamSecurityRules({end_on_tab_change:
 ]);
 assert.equal(context.virtualExamPoints(-0.25,"negative"),"−0.25");
 assert.equal(context.virtualExamPoints(1.25,"negative"),"+1.25","El signo de configuración determina si la respuesta incorrecta bonifica o penaliza.");
-assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /pendiente de cierre/);
+assert.match(context.virtualStudentCard({ id: "exam-1", title: "Prueba", question_count: 20, duration_minutes: 45, grade_scale: 20 }, { id: "attempt-3", status: "active", expires_at: "2020-01-01T00:00:00Z" }, "finished", true), /Cierre pendiente de confirmación/);
 assert.match(source, /setInterval\(\(\)=>\{if\(!document\.hidden/);
 assert.equal(context.virtualStudentExamState({opens_at:null,closes_at:null},{status:"submitted"},{allowed:true,attempts_remaining:1}).label,"Disponible","Un intento anterior no debe ocultar disponibilidad cuando el servidor aún permite iniciar.");
 assert.equal(context.virtualStudentExamState({opens_at:null,closes_at:null},null,{allowed:false,reason:"attempts_exhausted"}).label,"Intentos agotados");
 assert.match(source, /show_answer_key/);
 assert.doesNotMatch(source, /virtual-refresh-student/);
 assert.match(source, /role="group" aria-label="Filtrar exámenes"/);
-assert.match(styles, /\.virtual-student-exam-grid\{display:grid;grid-template-columns:repeat\(auto-fill/);
+assert.match(styles, /\.virtual-student-exam-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+assert.match(styles, /@media\(max-width:1200px\)\{\.virtual-student-exam-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
+assert.match(styles, /@media\(max-width:900px\)\{\.virtual-student-exam-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
+assert.match(styles, /@media\(max-width:600px\)\{\.virtual-student-exam-grid\{grid-template-columns:1fr/);
 assert.match(styles, /@media\(max-width:700px\)\{\.virtual-student-heading/);
 assert.match(styles, /#student-view:has\(#student-exams\.active\)>.dashboard-head/);
 assert.match(styles,/\.virtual-exam-info-content\{grid-template-columns:minmax\(0,1\.85fr\) minmax\(300px,1fr\)/);
