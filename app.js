@@ -53,6 +53,7 @@ let soundEnabled = localStorage.getItem(SOUND_KEY) !== "false";
 let courseProgress = load(COURSE_PROGRESS_KEY, {});
 let audioContext = null;
 let authTransitionPending = false;
+let authStateWork = Promise.resolve();
 let minuteWarningPlayed = false;
 let appReady = false;
 let activeTeacherCourseId = null;
@@ -351,15 +352,33 @@ async function initApp() {
     renderApp();
     return;
   }
-  sb.auth.onAuthStateChange(async (event, session) => {
+  sb.auth.onAuthStateChange((event, session) => {
     if (!appReady) return;
-    if (authTransitionPending && event === "SIGNED_IN") return;
-    await setSessionFromSupabase(session, false);
-    if (currentUser) {
-      if (!catalog) await loadCatalogSafe();
-      await loadCourseChanges();
-    }
-    renderApp();
+    // Keep Supabase's auth callback synchronous. Profile and catalog requests
+    // inside the callback can hold its auth lock and interfere with refresh.
+    authStateWork = authStateWork.then(async () => {
+      if (!appReady || authTransitionPending && event === "SIGNED_IN") return;
+      if (shouldIgnoreSupabaseAuthEvent(event, session, currentUser)) return;
+      const previousUser = currentUser;
+      const previousUserId = previousUser?.id || null;
+      await setSessionFromSupabase(session, false);
+      if (!currentUser && previousUser?.id && previousUser.id === session?.user?.id) {
+        currentUser = previousUser;
+        return;
+      }
+      if (!currentUser) {
+        renderApp();
+        return;
+      }
+      const userChanged = previousUserId !== currentUser.id;
+      if (userChanged) {
+        if (!catalog) await loadCatalogSafe();
+        await loadCourseChanges();
+        renderApp();
+      } else if (event === "USER_UPDATED") {
+        updateSessionIdentity();
+      }
+    }).catch(error => console.error("Cambio de sesión:", error));
   });
   const { data: sessionData } = await sb.auth.getSession();
   await setSessionFromSupabase(sessionData.session, false);
@@ -795,6 +814,24 @@ function renderApp() {
     try { renderStudent(); }
     catch (error) { renderStudentFailure(error); }
   }
+}
+
+function shouldIgnoreSupabaseAuthEvent(event, session, user) {
+  if (!session?.user || !user || session.user.id !== user.id) return false;
+  // A refresh only replaces credentials. Rebuilding the application here would
+  // reset the active tab, forms, filters, scroll position, and nested pages.
+  return event !== "USER_UPDATED";
+}
+
+function updateSessionIdentity() {
+  const avatar = $("#session-area .user-avatar");
+  const identity = $("#session-area .user-identity");
+  if (avatar) avatar.textContent = currentUser?.name?.charAt(0).toUpperCase() || "";
+  if (!identity || !currentUser) return;
+  identity.querySelector("strong")?.replaceChildren(document.createTextNode(currentUser.name || ""));
+  const role = currentUser.role === "admin" ? "Administrador" : currentUser.role === "teacher" ? "Profesor" : "Alumno";
+  identity.querySelector("small")?.replaceChildren(document.createTextNode(role));
+  identity.querySelector(".user-email")?.replaceChildren(document.createTextNode(currentUser.email || ""));
 }
 
 function bindStaticEvents() {
@@ -2927,7 +2964,8 @@ function renderStudent() {
   const summaries = courses.map(courseStudentSummary);
   $("#student-stats").innerHTML = "";
   renderStudentOverview(courses, summaries);
-  renderVirtualExamStudentPage();
+  if (shouldRestoreVirtualStudentExamInfo($("#student-exams")?.classList.contains("active") ? "student-exams" : "other", virtualStudentExamInfoId)) void renderVirtualExamInfoPage(virtualStudentExamInfoId);
+  else renderVirtualExamStudentPage();
   renderCalendar("student");
   const activeStudentCourse = courses.find(course => course.id === activeStudentCourseId);
   if (activeStudentCourseId && !activeStudentCourse) activeStudentCourseId = null;

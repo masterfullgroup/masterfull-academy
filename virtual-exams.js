@@ -8,6 +8,9 @@ let virtualTeacherExams = [];
 let virtualStudentExams = [];
 let virtualStudentAttempts = [];
 let virtualStudentExamFilter = "all";
+let virtualStudentExamInfoId = null;
+let virtualStudentExamReturnScrollY = null;
+let virtualStudentExamViewVersion = 0;
 let virtualStudentExamRefreshTimer = null;
 let virtualStudentExamRefreshBusy = false;
 let virtualExamEntryBusy = false;
@@ -22,6 +25,10 @@ let virtualServerOffset = 0;
 let virtualSaveBusy = false;
 let virtualSaveQueued = false;
 let virtualFocusIgnoreUntil = 0;
+
+function shouldRestoreVirtualStudentExamInfo(activeTab, examId) {
+  return activeTab === "student-exams" && Boolean(examId);
+}
 let virtualPdf = null;
 let virtualPdfScale = 1;
 let virtualPdfBaseScale = 1;
@@ -579,6 +586,10 @@ async function virtualExportTeacherResults(attempts) {
 async function renderVirtualExamStudentPage() {
   const root=document.querySelector("#student-virtual-exams");
   if(!root||currentUser?.role!=="student"||!sb)return;
+  const viewVersion=++virtualStudentExamViewVersion;
+  virtualStudentExamInfoId=null;
+  const scrollY=virtualStudentExamReturnScrollY??window.scrollY??0;
+  virtualStudentExamReturnScrollY=null;
   if(virtualStudentExamRefreshTimer){clearInterval(virtualStudentExamRefreshTimer);virtualStudentExamRefreshTimer=null;}
   const search=root.querySelector("[data-virtual-exam-search]")?.value||"";
   if(!root.querySelector(".virtual-student-exam-page"))root.innerHTML=`<div class="virtual-student-exam-page"><header class="virtual-student-heading"><div><span class="eyebrow">EVALUACIONES</span><h2>Mis exámenes</h2><p>Consulta tus evaluaciones y resultados.</p></div></header><p class="virtual-loading">Cargando tus exámenes…</p></div>`;
@@ -587,6 +598,7 @@ async function renderVirtualExamStudentPage() {
       sb.from("student_virtual_exam_catalog").select("id,title,description,question_count,option_count,duration_minutes,opens_at,closes_at,attempts_allowed,allowed_attempts,grade_scale,grade_decimals,points_correct,points_incorrect,points_blank,publish_results,allow_download_before,allow_download_during,allow_download_after,require_fullscreen,end_on_tab_change,end_on_focus_loss,end_on_fullscreen_exit,pdf_path,published").order("opens_at",{ascending:true,nullsFirst:true}),
       virtualFetchStudentExamHistory()
     ]);
+    if(viewVersion!==virtualStudentExamViewVersion)return;
     if(examError)throw examError;if(attemptError)throw attemptError;
     virtualStudentExams=exams||[];virtualStudentAttempts=attempts||[];
     virtualAppendStudentGrades(virtualStudentAttempts);
@@ -605,6 +617,7 @@ async function renderVirtualExamStudentPage() {
     });
     const page=root.querySelector(".virtual-student-exam-page")||root;const counts={all:virtualStudentExams.length,available:grouped.available.length,scheduled:grouped.scheduled.length,progress:grouped.progress.length,finished:grouped.finished.length};
     page.innerHTML=`<header class="virtual-student-heading"><div><span class="eyebrow">EVALUACIONES</span><h2>Mis exámenes</h2><p>Consulta tus evaluaciones y resultados.</p></div><label class="virtual-student-search"><span aria-hidden="true">⌕</span><input data-virtual-exam-search type="search" placeholder="Buscar examen" aria-label="Buscar examen" value="${esc(search)}"></label></header><section class="virtual-student-metrics" aria-label="Resumen de exámenes"><article><span>Disponibles</span><strong>${counts.available}</strong></article><article><span>En progreso</span><strong>${counts.progress}</strong></article><article><span>Finalizados</span><strong>${counts.finished}</strong></article></section><nav class="virtual-student-filters" role="group" aria-label="Filtrar exámenes">${[["all","Todos"],["available","Disponibles"],["scheduled","Programados"],["progress","En progreso"],["finished","Finalizados"]].map(([key,label])=>`<button type="button" aria-pressed="${virtualStudentExamFilter===key}" class="${virtualStudentExamFilter===key?"active":""}" data-exam-filter="${key}">${label}<span>${counts[key]}</span></button>`).join("")}</nav>${virtualStudentExams.length?`<div class="virtual-student-exam-grid">${[...grouped.available.map(item=>({...item,key:"available"})),...grouped.scheduled.map(item=>({...item,key:"scheduled"})),...grouped.progress.map(item=>({...item,key:"progress"})),...grouped.finished.map(item=>({...item,key:"finished"}))].map(item=>virtualStudentCard(item.exam,item.attempt,item.key,item.expired)).join("")}</div>`:`<div class="virtual-student-empty"><span aria-hidden="true">▤</span><h3>Aún no tienes exámenes asignados</h3><p>Cuando un profesor te asigne una evaluación, aparecerá aquí.</p></div>`}<p class="virtual-student-sync" role="status">Se actualiza automáticamente</p>`;
+    if(Number.isFinite(scrollY))requestAnimationFrame(()=>window.scrollTo(0,scrollY));
     root.querySelectorAll("[data-virtual-info]").forEach(button=>button.addEventListener("click",()=>{
       const examId=button.dataset.virtualInfo;
       const resultAttempt=button.closest(".virtual-student-exam-card")?.dataset.status==="finished"?virtualStudentAttempts.find(item=>item.exam_id===examId&&item.status!=="active"):null;
@@ -617,8 +630,8 @@ async function renderVirtualExamStudentPage() {
     root.querySelectorAll("[data-virtual-exam-search]").forEach(input=>input.addEventListener("input",virtualApplyStudentExamFilters));
     root.querySelectorAll("[data-exam-filter]").forEach(button=>button.addEventListener("click",()=>{virtualStudentExamFilter=button.dataset.examFilter;root.querySelectorAll("[data-exam-filter]").forEach(tab=>{const selected=tab===button;tab.classList.toggle("active",selected);tab.setAttribute("aria-pressed",String(selected));});virtualApplyStudentExamFilters();}));
     virtualApplyStudentExamFilters();
-    virtualStudentExamRefreshTimer=setInterval(()=>{if(!document.hidden&&!activeVirtualExam&&!virtualStudentExamRefreshBusy&&document.querySelector("#student-exams.active")){virtualStudentExamRefreshBusy=true;renderVirtualExamStudentPage().finally(()=>{virtualStudentExamRefreshBusy=false;});}},45000);
-  }catch(error){console.error("Exámenes asignados:",error);const page=root.querySelector(".virtual-student-exam-page")||root;page.innerHTML=`<div class="virtual-empty virtual-error"><strong>No se pudieron cargar tus exámenes</strong><p>${esc(translateError(error))}</p><button class="btn secondary" type="button" onclick="renderVirtualExamStudentPage()">Reintentar</button></div>`;}
+    virtualStudentExamRefreshTimer=setInterval(()=>{if(!document.hidden&&!activeVirtualExam&&!virtualStudentExamInfoId&&!virtualStudentExamRefreshBusy&&document.querySelector("#student-exams.active")){virtualStudentExamRefreshBusy=true;renderVirtualExamStudentPage().finally(()=>{virtualStudentExamRefreshBusy=false;});}},45000);
+  }catch(error){if(viewVersion!==virtualStudentExamViewVersion)return;console.error("Exámenes asignados:",error);const page=root.querySelector(".virtual-student-exam-page")||root;page.innerHTML=`<div class="virtual-empty virtual-error"><strong>No se pudieron cargar tus exámenes</strong><p>${esc(translateError(error))}</p><button class="btn secondary" type="button" onclick="renderVirtualExamStudentPage()">Reintentar</button></div>`;}
 }
 
 async function virtualFetchStudentExamHistory(){
@@ -885,6 +898,9 @@ function virtualExamPoints(value,kind){
 
 async function renderVirtualExamInfoPage(examId){
   const root=document.querySelector("#student-virtual-exams");if(!root||currentUser?.role!=="student"||!sb)return;
+  const viewVersion=++virtualStudentExamViewVersion;
+  if(virtualStudentExamInfoId!==examId)virtualStudentExamReturnScrollY=window.scrollY??0;
+  virtualStudentExamInfoId=examId;
   if(virtualStudentExamRefreshTimer){clearInterval(virtualStudentExamRefreshTimer);virtualStudentExamRefreshTimer=null;}
   const exam=virtualStudentExams.find(item=>item.id===examId);
   if(!exam){root.innerHTML=`<div class="virtual-student-info-error"><strong>No se pudo abrir este examen</strong><p>No aparece entre los exámenes asignados a tu cuenta.</p><button class="btn secondary" type="button" data-back-to-exams>Volver a Mis exámenes</button></div>`;root.querySelector("[data-back-to-exams]")?.addEventListener("click",renderVirtualExamStudentPage);return;}
@@ -892,6 +908,7 @@ async function renderVirtualExamInfoPage(examId){
   try{
     const session=virtualStudentSessionState(examId);
     const {data:eligibility,error}=await sb.rpc("check_virtual_exam_start",{target_exam_id:examId,target_session_token:session?.sessionToken||null});if(error)throw error;
+    if(viewVersion!==virtualStudentExamViewVersion)return;
     const attempt=virtualStudentAttempts.find(item=>item.exam_id===exam.id&&item.status==="active")||virtualStudentAttempts.find(item=>item.exam_id===exam.id);
     const state=virtualStudentExamState(exam,attempt,eligibility||{});
     const security=virtualExamSecurityRules(exam);
@@ -918,7 +935,7 @@ async function renderVirtualExamInfoPage(examId){
     root.querySelector("[data-back-to-exams]")?.addEventListener("click",renderVirtualExamStudentPage);
     const form=root.querySelector(".virtual-info-start-form");
     form.addEventListener("submit",event=>{event.preventDefault();void virtualStartStudentExam(exam.id);});
-  }catch(error){console.error("Validación previa de examen:",error);root.innerHTML=`<section class="virtual-exam-info-page"><div class="virtual-exam-info-error" role="alert"><strong>No se pudo verificar el examen</strong><p>${esc(virtualExamOperationError(error))}</p><button class="btn secondary" type="button" data-back-to-exams>Volver a Mis exámenes</button><button class="btn primary" type="button" data-retry-preflight>Reintentar verificación</button></div></section>`;root.querySelector("[data-back-to-exams]")?.addEventListener("click",renderVirtualExamStudentPage);root.querySelector("[data-retry-preflight]")?.addEventListener("click",()=>renderVirtualExamInfoPage(examId));}
+  }catch(error){if(viewVersion!==virtualStudentExamViewVersion)return;console.error("Validación previa de examen:",error);root.innerHTML=`<section class="virtual-exam-info-page"><div class="virtual-exam-info-error" role="alert"><strong>No se pudo verificar el examen</strong><p>${esc(virtualExamOperationError(error))}</p><button class="btn secondary" type="button" data-back-to-exams>Volver a Mis exámenes</button><button class="btn primary" type="button" data-retry-preflight>Reintentar verificación</button></div></section>`;root.querySelector("[data-back-to-exams]")?.addEventListener("click",renderVirtualExamStudentPage);root.querySelector("[data-retry-preflight]")?.addEventListener("click",()=>renderVirtualExamInfoPage(examId));}
 }
 
 function virtualAppendStudentGrades(attempts){
@@ -993,6 +1010,8 @@ async function virtualStartStudentExam(examId,{wakeLockAcknowledged=false}={}){
 }
 
 async function virtualOpenStudentExam(exam,attempt,state){
+  virtualStudentExamViewVersion++;
+  virtualStudentExamInfoId=null;
   activeVirtualExam={exam:{...exam,pdf_path:attempt.pdf_path,allow_download_during:attempt.allow_download_during,require_fullscreen:attempt.require_fullscreen,end_on_tab_change:attempt.end_on_tab_change,end_on_focus_loss:attempt.end_on_focus_loss,end_on_fullscreen_exit:attempt.end_on_fullscreen_exit},attempt,state};virtualExamFinishBusy=false;virtualAnswerMap={};virtualMarkedQuestions=new Set();
   void virtualRequestScreenWakeLock();
   const {data:responses,error}=await sb.from("virtual_exam_responses").select("question_number,selected_option,marked_for_review").eq("attempt_id",attempt.attempt_id);
