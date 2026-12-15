@@ -855,9 +855,8 @@ async function virtualRenderPdfPages(fit=false,preservePage=null){
   if(!virtualPdf)return;const renderVersion=++virtualPdfRenderVersion,host=document.querySelector("#virtual-pdf-pages"),scroll=document.querySelector("#virtual-pdf-scroll"),pageInput=document.querySelector("#virtual-pdf-page");
   const scrollTop=scroll.scrollTop,scrollLeft=scroll.scrollLeft,currentPage=preservePage===null?(Number(pageInput.value)||1):preservePage;
   host.innerHTML="";virtualPdfObserver?.disconnect();
-  const available=Math.max(300,scroll.clientWidth-24);
   for(let pageNumber=1;pageNumber<=virtualPdf.numPages;pageNumber++){
-    const page=await virtualPdf.getPage(pageNumber);if(renderVersion!==virtualPdfRenderVersion)return;const base=page.getViewport({scale:1});const scale=fit?available/base.width:Math.min(2.5,Math.max(.5,(available/base.width)*virtualPdfScale));const viewport=page.getViewport({scale});
+    const page=await virtualPdf.getPage(pageNumber);if(renderVersion!==virtualPdfRenderVersion)return;const scale=fit?1:Math.min(2.5,Math.max(.5,virtualPdfScale));const viewport=page.getViewport({scale});
     const wrapper=document.createElement("article");wrapper.className="virtual-pdf-page";wrapper.dataset.page=pageNumber;wrapper.style.width=`${viewport.width.toFixed(2)}px`;wrapper.style.maxWidth="none";wrapper.style.marginInline=virtualPdfScale<1?"auto":"0";wrapper.style.aspectRatio=`${viewport.width}/${viewport.height}`;wrapper.innerHTML=`<span> Página ${pageNumber}</span>`;host.append(wrapper);
     wrapper.dataset.width=viewport.width;wrapper.dataset.height=viewport.height;wrapper.dataset.scale=scale;
   }

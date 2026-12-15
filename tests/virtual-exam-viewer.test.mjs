@@ -39,23 +39,24 @@ function baseContext(document){
   vm.runInContext("virtualPdf={numPages:3,getPage:async()=>({getViewport:({scale})=>({width:600*scale,height:800*scale})})};virtualPdfScale=1.15",context);
   await context.virtualRenderPdfPages(false,2);
   assert.equal(host.children.length,3);
-  assert.equal(host.children[0].style.width,"892.40px","El zoom debe aumentar el tamaño CSS visible de la página.");
+  assert.equal(host.children[0].style.width,"690.00px","El zoom al 115% debe escalar la página desde su tamaño base.");
   assert.equal(host.children[0].style.maxWidth,"none","El visor no debe limitar la página ampliada al panel.");
   assert.equal(scroll.scrollTop,510,"El zoom debe conservar la posición vertical del documento.");
   assert.equal(scroll.scrollLeft,22,"El zoom debe conservar la posición horizontal del documento.");
   assert.equal(pageInput.value,2,"El zoom debe conservar la página seleccionada.");
   vm.runInContext("virtualPdfScale=1",context);
   await context.virtualRenderPdfPages(true,2);
-  assert.equal(host.children[0].style.width,"776.00px","Ajustar debe encajar el PDF al ancho disponible.");
+  assert.equal(host.children[0].style.width,"600.00px","Ajustar debe renderizar el PDF al 100%.");
+  assert.equal(Number(host.children[0].dataset.scale),1,"Ajustar debe dejar el nivel de zoom exactamente en 100%.");
 }
 
 assert.match(css,/body\.exam-in-progress > main \{[^}]*max-width:none/,"El examen debe usar todo el ancho de la ventana.");
 assert.match(html,/Marca preguntas para revisarlas después/,"La ficha debe explicar el propósito de la bandera.");
 assert.match(source,/Marcar pregunta para revisar después/,"La bandera debe tener una etiqueta explícita.");
 assert.match(source,/virtualReviewToggle|data-review-question/);
-assert.match(html,/virtual-exams\.js\?v=20261214-13/);
+assert.match(html,/virtual-exams\.js\?v=20261214-14/);
 assert.match(html,/styles\.css\?v=20261214-01/);
-assert.match(html,/styles\.css\?v=20261214-01&virtual=20261214-10/);
+assert.match(html,/styles\.css\?v=20261214-01&virtual=20261214-11/);
 assert.match(html,/virtual-pdf-page-count/);
 assert.match(html,/virtual-pdf-zoom/);
 assert.match(html,/virtual-pdf-toolbar-group/);
