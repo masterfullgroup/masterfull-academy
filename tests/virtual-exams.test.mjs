@@ -154,7 +154,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-02/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-03/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -346,7 +346,7 @@ assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\{bo
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:hover:not\(:disabled\)\{border-color:#992936;background:#ad2f3d/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:disabled\{border-color:#c9d3d8;background:#e8edef;color:#52636c/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:active:not\(:disabled\)\{transform:none\}/);
-assert.match(source,/virtualClearLastExamResult\(\);await renderVirtualExamInfoPage\(retryButton\.dataset\.virtualRetry\)/,"El botón abre la ficha del examen y exige una confirmación de inicio separada.");
+assert.match(source,/await virtualOpenRetryExamInfo\(retryButton\.dataset\.virtualRetry\)/,"El botón abre la ficha del examen y exige una confirmación de inicio separada.");
 assert.match(source,/check_virtual_exam_start",\{target_exam_id:exam\.id,target_session_token:null\}/);
 assert.match(source,/eligibility\?\.attempts_remaining/);
 assert.match(source,/data-close-editor aria-label="Cerrar editor"/,"El editor debe mostrar un control claro para cerrar.");

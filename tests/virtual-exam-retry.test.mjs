@@ -11,8 +11,9 @@ async function setup(eligibility){
     querySelector(selector){return selector==="span"?label:null;},closest(){return {querySelector:selector=>selector==="#virtual-retry-status"?status:null};}};
   const returnButton={addEventListener(){}};
   const content={innerHTML:"",querySelector(selector){if(selector==="#virtual-exam-final-return")return returnButton;if(selector==="#virtual-attempt-detail")return {innerHTML:""};if(selector==="#virtual-attempt-detail [data-virtual-retry]")return button;return null;},querySelectorAll(selector){return selector==="#virtual-attempt-detail [data-virtual-retry]"?[button]:[];}};
-  const document={body:{classList:{add(){},remove(){}}},querySelector(selector){return selector==="#virtual-exam-result-content"?content:null;},querySelectorAll(){return [];}};
-  const context={document,window:{addEventListener(){}},navigator:{},console:{warn(){},error(){}},currentUser:{id:"student-1"},esc:value=>String(value??""),translateError:error=>error?.message||"error",show(){},
+  const bodyClasses=new Set(["virtual-exam-result-mode"]),showCalls=[];
+  const document={body:{classList:{add(name){bodyClasses.add(name);},remove(name){bodyClasses.delete(name);}}},querySelector(selector){return selector==="#virtual-exam-result-content"?content:null;},querySelectorAll(){return [];}};
+  const context={document,window:{addEventListener(){}},navigator:{},console:{warn(){},error(){}},currentUser:{id:"student-1"},esc:value=>String(value??""),translateError:error=>error?.message||"error",show(name){showCalls.push(name);},
     sessionStorage:{setItem(key,value){stored.set(key,value);},removeItem(key){stored.delete(key);},getItem(key){return stored.get(key)||null;}},
     setTimeout,clearTimeout,setInterval,clearInterval,URL:{},Blob:class{},File:class{},DataTransfer:class{}};
   vm.createContext(context);vm.runInContext(source,context);
@@ -21,7 +22,7 @@ async function setup(eligibility){
   vm.runInContext('virtualStudentAttempts=[]',context);
   context.virtualRenderStandaloneExamResult({id:"exam-retry",title:"Examen de práctica",attempts_allowed:3,grade_scale:20,allow_download_after:true},{id:"attempt-old",exam_id:"exam-retry",attempt_number:2,status:"submitted",publish_results:true,grade:15,finished_at:"2026-12-15T10:00:00Z"});
   await new Promise(resolve=>setImmediate(resolve));
-  return {button,label,status,routes,rpcCalls,stored,context};
+  return {button,label,status,routes,rpcCalls,stored,context,bodyClasses,showCalls};
 }
 
 {
@@ -32,6 +33,8 @@ async function setup(eligibility){
   harness.stored.set("masterfull_virtual_exam_last_result","previous-result");
   await harness.button.handlers.click();
   assert.deepEqual(harness.routes,["exam-retry"],"El botón abre la página informativa del mismo examen.");
+  assert.deepEqual(harness.showCalls,["virtual-exam-result-view","student-view"],"La navegación debe sacar la pantalla de resultados y mostrar el panel donde se abre la ficha.");
+  assert.equal(harness.bodyClasses.has("virtual-exam-result-mode"),false,"La pantalla de resultados debe ocultarse al abrir el reintento.");
   assert.deepEqual(harness.rpcCalls.map(([name])=>name),["check_virtual_exam_start"],"El botón no inicia ni consume un intento automáticamente.");
   assert.equal(harness.stored.has("masterfull_virtual_exam_last_result"),false,"Al navegar se limpia el retorno al resultado anterior.");
 }
