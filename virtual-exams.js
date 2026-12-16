@@ -809,14 +809,39 @@ function virtualRenderStudentReviewGrid(data){
     const state=item.selected===null||item.selected===undefined?"is-blank":item.selected===item.correct?"is-correct":"is-incorrect";
     const stateLabel=state==="is-correct"?"Correcta":state==="is-incorrect"?"Incorrecta":"En blanco";
     const mark=state==="is-correct"?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`:state==="is-incorrect"?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>`;
-    return `<article class="virtual-review-cell ${state}" aria-label="Pregunta ${esc(number)}. ${stateLabel}. Marcada ${selected}. Clave ${correct}."><div class="virtual-review-question"><span>Pregunta</span><strong>${String(number).padStart(2,"0")}</strong>${mark}</div><p>Marcada: <strong>${selected}</strong></p><p>Clave: <strong>${correct}</strong></p><span class="sr-only">${stateLabel}</span></article>`;
+    return `<article class="virtual-review-cell ${state}" aria-label="Pregunta ${esc(number)}. ${stateLabel}. Marcada ${selected}. Clave ${correct}."><header class="virtual-review-card-head"><strong>Pregunta ${String(number).padStart(2,"0")}</strong>${mark}<span>${stateLabel}</span></header><div class="virtual-review-card-body"><div class="virtual-review-answer"><small>Marcada</small><strong>${selected}</strong></div><div class="virtual-review-answer is-key"><small>Clave correcta</small><strong>${correct}</strong></div></div></article>`;
   }).join("");
 }
 
 function virtualRenderStudentAnswersGrid(rows,questionCount){
   const answers=new Map((rows||[]).map(row=>[Number(row.question_number),row])),maxQuestion=Math.max(0,Math.min(500,Number(questionCount)||Math.max(0,...answers.keys())));
   if(!maxQuestion)return `<p class="virtual-review-empty" role="status">Este intento no tiene preguntas disponibles.</p>`;
-  return Array.from({length:maxQuestion},(_,index)=>{const number=index+1,row=answers.get(number),selected=Number.isInteger(Number(row?.selected_option))&&row?.selected_option!==null?VIRTUAL_EXAM_OPTIONS[Number(row.selected_option)]||"—":"—",answered=selected!=="—";return `<article class="virtual-review-cell is-answer-only${answered?"":" is-blank"}" aria-label="Pregunta ${String(number).padStart(2,"0")}. ${answered?`Marcada ${selected}`:"Sin responder"}."><div class="virtual-review-question"><span>Pregunta</span><strong>${String(number).padStart(2,"0")}</strong></div><p>${answered?"Marcada":"Estado"}: <strong>${answered?selected:"Sin responder"}</strong></p></article>`;}).join("");
+  return Array.from({length:maxQuestion},(_,index)=>{const number=index+1,row=answers.get(number),selected=Number.isInteger(Number(row?.selected_option))&&row?.selected_option!==null?VIRTUAL_EXAM_OPTIONS[Number(row.selected_option)]||"—":"—",answered=selected!=="—",mark=answered?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>`;return `<article class="virtual-review-cell is-answer-only${answered?"":" is-blank"}" aria-label="Pregunta ${String(number).padStart(2,"0")}. ${answered?`Marcada ${selected}`:"Sin responder"}."><header class="virtual-review-card-head"><strong>Pregunta ${String(number).padStart(2,"0")}</strong>${mark}<span>${answered?"Respondida":"En blanco"}</span></header><div class="virtual-review-card-body"><div class="virtual-review-answer"><small>Marcada</small><strong>${selected}</strong></div>${answered?"":`<div class="virtual-review-answer is-key"><small>Estado</small><strong>Sin responder</strong></div>`}</div></article>`;}).join("");
+}
+
+function virtualUpdateReviewSummary(modal,grid,answerKeyAvailable){
+  const cells=[...grid.querySelectorAll(".virtual-review-cell")],counts={all:cells.length,"is-correct":0,"is-incorrect":0,"is-blank":0};
+  cells.forEach(cell=>{for(const state of ["is-correct","is-incorrect","is-blank"])if(cell.classList.contains(state)){counts[state]++;break;}});
+  const set=(selector,value)=>{const node=modal.querySelector(selector);if(node)node.textContent=String(value);};
+  set("[data-review-total]",counts.all);set("[data-review-correct]",answerKeyAvailable?counts["is-correct"]:"—");set("[data-review-incorrect]",answerKeyAvailable?counts["is-incorrect"]:"—");set("[data-review-blank]",counts["is-blank"]);
+  for(const filter of ["all","is-correct","is-incorrect","is-blank"])set(`[data-review-filter-count="${filter}"]`,filter==="all"?counts.all:answerKeyAvailable?counts[filter]:filter==="is-blank"?counts[filter]:"—");
+  const segments=modal.querySelectorAll("[data-review-segment]");segments.forEach(segment=>{const state=segment.dataset.reviewSegment;segment.hidden=!answerKeyAvailable;segment.style.width=counts.all?`${(counts[state]/counts.all)*100}%`:"0%";});
+  const note=modal.querySelector(".virtual-review-permission-note");if(note)note.hidden=answerKeyAvailable;
+  modal.querySelectorAll('[data-review-filter="is-correct"],[data-review-filter="is-incorrect"]').forEach(button=>{button.disabled=!answerKeyAvailable;});
+  modal.querySelectorAll("[data-review-filter]").forEach(button=>button.onclick=()=>{
+    if(button.disabled)return;
+    const filter=button.dataset.reviewFilter;
+    modal.querySelectorAll("[data-review-filter]").forEach(option=>option.setAttribute("aria-pressed",String(option===button)));
+    cells.forEach(cell=>{cell.hidden=filter!=="all"&&!cell.classList.contains(filter);});
+  });
+}
+
+function virtualClearReviewSummary(modal){
+  ["total","correct","incorrect","blank"].forEach(key=>{const value=modal.querySelector(`[data-review-${key}]`);if(value)value.textContent="—";});
+  modal.querySelectorAll("[data-review-filter-count]").forEach(value=>value.textContent="—");
+  modal.querySelectorAll("[data-review-segment]").forEach(segment=>{segment.hidden=true;segment.style.width="0%";});
+  const note=modal.querySelector(".virtual-review-permission-note");if(note)note.hidden=true;
+  modal.querySelectorAll("[data-review-filter]").forEach(button=>{button.disabled=button.dataset.reviewFilter!=="all"&&button.dataset.reviewFilter!=="is-blank";button.setAttribute("aria-pressed",String(button.dataset.reviewFilter==="all"));button.onclick=null;});
 }
 
 async function virtualOpenAttemptReview(attemptId,button){
@@ -825,9 +850,10 @@ async function virtualOpenAttemptReview(attemptId,button){
   const closeButton=modal.querySelector(".virtual-review-close"),dismiss=()=>{
     modal.hidden=true;document.body.classList.remove("virtual-review-open");button.disabled=false;button.removeAttribute("aria-busy");button.focus();
   };
-  const showAnswerKey=button?.dataset.showKey==="true",legend=modal.querySelector(".virtual-review-legend");if(legend)legend.hidden=!showAnswerKey;
+  const showAnswerKey=button?.dataset.showKey==="true";
   if(button){button.disabled=true;button.setAttribute("aria-busy","true");}
-  description.textContent=`${button?.dataset.examTitle||"Examen"} · Intento ${button?.dataset.attemptNumber||"—"}${showAnswerKey?"":" · Tus respuestas marcadas"}`;
+  virtualClearReviewSummary(modal);
+  description.textContent=`${button?.dataset.examTitle||"Examen"} · Intento ${button?.dataset.attemptNumber||"—"} · ${button?.dataset.questionCount||"—"} preguntas`;
   grid.innerHTML=`<p class="virtual-review-loading" role="status">Cargando respuestas de este intento…</p>`;
   modal.hidden=false;document.body.classList.add("virtual-review-open");closeButton?.focus();
   const onKeydown=event=>{
@@ -841,8 +867,8 @@ async function virtualOpenAttemptReview(attemptId,button){
   modal.addEventListener("keydown",onKeydown);
   modal.querySelectorAll("[data-review-dismiss]").forEach(control=>control.onclick=event=>{if(event.target===control||control.classList.contains("virtual-review-close")){dismiss();modal.removeEventListener("keydown",onKeydown);}});
   try{
-    if(showAnswerKey){const {data,error}=await sb.rpc("get_virtual_exam_review",{target_attempt_id:attemptId});if(error)throw error;grid.innerHTML=virtualRenderStudentReviewGrid(data);description.textContent=`${button?.dataset.examTitle||"Examen"} · Intento ${button?.dataset.attemptNumber||"—"} · ${Object.keys(data||{}).length} preguntas`;}
-    else{const {data,error}=await sb.from("virtual_exam_responses").select("question_number,selected_option").eq("attempt_id",attemptId).order("question_number",{ascending:true});if(error)throw error;const questionCount=Number(button?.dataset.questionCount)||Math.max(0,...(data||[]).map(row=>Number(row.question_number)||0));grid.innerHTML=virtualRenderStudentAnswersGrid(data,questionCount);description.textContent=`${button?.dataset.examTitle||"Examen"} · Intento ${button?.dataset.attemptNumber||"—"} · ${questionCount} preguntas`;}
+    if(showAnswerKey){const {data,error}=await sb.rpc("get_virtual_exam_review",{target_attempt_id:attemptId});if(error)throw error;grid.innerHTML=virtualRenderStudentReviewGrid(data);const questionCount=Object.keys(data||{}).length;description.textContent=`${button?.dataset.examTitle||"Examen"} · Intento ${button?.dataset.attemptNumber||"—"} · ${questionCount} preguntas`;virtualUpdateReviewSummary(modal,grid,true);}
+    else{const {data,error}=await sb.from("virtual_exam_responses").select("question_number,selected_option").eq("attempt_id",attemptId).order("question_number",{ascending:true});if(error)throw error;const questionCount=Number(button?.dataset.questionCount)||Math.max(0,...(data||[]).map(row=>Number(row.question_number)||0));grid.innerHTML=virtualRenderStudentAnswersGrid(data,questionCount);description.textContent=`${button?.dataset.examTitle||"Examen"} · Intento ${button?.dataset.attemptNumber||"—"} · ${questionCount} preguntas`;virtualUpdateReviewSummary(modal,grid,false);}
   }catch(error){grid.innerHTML=`<p class="virtual-review-error" role="alert">No se pudo cargar la revisión. ${esc(translateError(error))}</p>`;}
 }
 

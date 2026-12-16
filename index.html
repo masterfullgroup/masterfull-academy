@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261216-01&virtual=20261216-03">
+  <link rel="stylesheet" href="styles.css?v=20261216-02&virtual=20261216-04">
 </head>
 <body class="session-loading">
   <header class="topbar">
@@ -262,9 +262,26 @@
       <header class="virtual-review-header">
         <div class="virtual-review-title-block"><span class="eyebrow">RESULTADO INDIVIDUAL</span><h2 id="virtual-review-title">Revisión de respuestas</h2><p id="virtual-review-description"></p></div>
         <button class="virtual-review-close" type="button" data-review-dismiss aria-label="Cerrar revisión" title="Cerrar revisión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-        <div class="virtual-review-legend" aria-label="Leyenda de respuestas"><span class="is-correct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Correcta</span><span class="is-incorrect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>Incorrecta</span><span class="is-blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>En blanco</span></div>
       </header>
-      <div id="virtual-review-grid" class="virtual-review-grid" aria-live="polite"></div>
+      <div class="virtual-review-scroll">
+        <section class="virtual-review-summary" aria-label="Resumen del intento">
+          <article class="virtual-review-stat total"><span>Total de preguntas</span><strong data-review-total>—</strong></article>
+          <article class="virtual-review-stat correct"><span>Correctas</span><strong data-review-correct>—</strong></article>
+          <article class="virtual-review-stat incorrect"><span>Incorrectas</span><strong data-review-incorrect>—</strong></article>
+          <article class="virtual-review-stat blank"><span>En blanco</span><strong data-review-blank>—</strong></article>
+        </section>
+        <div class="virtual-review-breakdown" role="img" aria-label="Distribución de las respuestas">
+          <span class="correct" data-review-segment="correct"></span><span class="incorrect" data-review-segment="incorrect"></span><span class="blank" data-review-segment="blank"></span>
+        </div>
+        <p class="virtual-review-permission-note" hidden>Las respuestas correctas estarán disponibles cuando se publiquen las claves.</p>
+        <nav class="virtual-review-filters" aria-label="Filtrar preguntas">
+          <button type="button" data-review-filter="all" aria-pressed="true">Todas <span data-review-filter-count="all">—</span></button>
+          <button type="button" data-review-filter="is-correct" aria-pressed="false">Correctas <span data-review-filter-count="is-correct">—</span></button>
+          <button type="button" data-review-filter="is-incorrect" aria-pressed="false">Incorrectas <span data-review-filter-count="is-incorrect">—</span></button>
+          <button type="button" data-review-filter="is-blank" aria-pressed="false">En blanco <span data-review-filter-count="is-blank">—</span></button>
+        </nav>
+        <div id="virtual-review-grid" class="virtual-review-grid" aria-live="polite"></div>
+      </div>
     </section>
   </div>
 
@@ -514,7 +531,7 @@
   <footer>Masterfull Academy · Plataforma educativa digital.</footer>
   <script src="config.js?v=20260831-01"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="virtual-exams.js?v=20261216-05"></script>
+  <script src="virtual-exams.js?v=20261216-06"></script>
   <script src="app.js?v=20260831-01&cache=20260905-01&virtual=20261213-01"></script>
 </body>
 </html>
