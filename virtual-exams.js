@@ -1089,6 +1089,7 @@ async function virtualOpenStudentExam(exam,attempt,state){
   virtualStudentExamViewVersion++;
   virtualStudentExamInfoId=null;
   activeVirtualExam={exam:{...exam,pdf_path:attempt.pdf_path,allow_download_during:attempt.allow_download_during,require_fullscreen:attempt.require_fullscreen,end_on_tab_change:attempt.end_on_tab_change,end_on_focus_loss:attempt.end_on_focus_loss,end_on_fullscreen_exit:attempt.end_on_fullscreen_exit},attempt,state};virtualExamFinishBusy=false;virtualAnswerMap={};virtualMarkedQuestions=new Set();
+  virtualEnableFinishButton();
   void virtualRequestScreenWakeLock();
   const {data:responses,error}=await sb.from("virtual_exam_responses").select("question_number,selected_option,marked_for_review").eq("attempt_id",attempt.attempt_id);
   if(error)throw error;
@@ -1169,7 +1170,7 @@ function virtualViolation(reason,message,quiet=false){if(!activeVirtualExam||vir
 
 function virtualDisableAnswers(){document.querySelectorAll("#virtual-exam-answer-list button").forEach(button=>button.disabled=true);document.querySelector("#virtual-exam-submit").disabled=true;}
 
-function virtualEnableFinishButton(){const button=document.querySelector("#virtual-exam-submit");if(button&&activeVirtualExam&&!virtualExamFinishBusy)button.disabled=false;}
+function virtualEnableFinishButton(){const button=document.querySelector("#virtual-exam-submit");if(button&&activeVirtualExam&&!virtualExamFinishBusy){button.disabled=false;button.removeAttribute("aria-busy");const label=button.querySelector("span");if(label)label.textContent="Finalizar examen";}}
 
 function virtualEnableAnswers(){if(!activeVirtualExam||virtualExamFinishBusy)return;document.querySelectorAll("#virtual-exam-answer-list button").forEach(button=>button.disabled=false);virtualEnableFinishButton();}
 
@@ -1194,6 +1195,7 @@ async function virtualRequestExamFinish(attemptId,status,reason){
 
 async function virtualFinishStudentExam(status,reason,silent=false){
   if(!activeVirtualExam||virtualExamFinishBusy&&status!=="terminated")return false;virtualExamFinishBusy=true;virtualDisableAnswers();clearInterval(virtualTimer);clearInterval(virtualHeartbeat);clearTimeout(virtualSaveTimer);
+  const finishButton=document.querySelector("#virtual-exam-submit");if(finishButton){finishButton.setAttribute("aria-busy","true");const label=finishButton.querySelector("span");if(label)label.textContent="Finalizando…";}
   virtualSetStatus("#virtual-exam-save-status",status==="submitted"?"Enviando respuestas para calificar…":"Finalizando examen…","loading");
   try{
     await virtualFlushPendingBeforeFinish();

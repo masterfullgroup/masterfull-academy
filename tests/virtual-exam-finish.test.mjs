@@ -3,7 +3,8 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const source=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
-const submitButton={disabled:false},answerButton={disabled:false},status={textContent:"",dataset:{}};
+const finishLabel={textContent:"Finalizar examen"};
+const submitButton={disabled:false,attributes:{},setAttribute(name,value){this.attributes[name]=value;},removeAttribute(name){delete this.attributes[name];},querySelector(selector){return selector==="span"?finishLabel:null;}},answerButton={disabled:false},status={textContent:"",dataset:{}};
 const document={querySelector(selector){if(selector==="#virtual-exam-submit")return submitButton;if(selector==="#virtual-exam-save-status")return status;return null;},querySelectorAll(){return [answerButton];}};
 const alerts=[];
 const intervals=[];
@@ -28,7 +29,7 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
 {
   const classes=new Set();
   const body={classList:{add(name){classes.add(name);},remove(name){classes.delete(name);}}};
-  const submit={disabled:false},answers={disabled:false,innerHTML:""},statusNode={textContent:"",dataset:{}};
+  const submit={disabled:false,setAttribute(){},removeAttribute(){},querySelector(){return null;}},answers={disabled:false,innerHTML:""},statusNode={textContent:"",dataset:{}};
   const pdfPages={innerHTML:"contenido"},pdfDownload={disabled:false};
   const button={handler:null,addEventListener(_name,handler){this.handler=handler;}};
   const resultContent={innerHTML:"",querySelector(selector){return selector==="#virtual-exam-final-return"?button:null;},querySelectorAll(){return [];}};
@@ -116,6 +117,8 @@ assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/i
 assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/body\.virtual-exam-result-mode>main\{[^}]*display:block/);
 assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/\.virtual-performance-main\{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
 const finishSource=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
+const openAttemptSource=finishSource.slice(finishSource.indexOf("async function virtualOpenStudentExam("),finishSource.indexOf("function virtualRenderAnswerSheet("));
+assert.match(openAttemptSource,/virtualExamFinishBusy=false[\s\S]*?virtualEnableFinishButton\(\)/,"Cada intento nuevo debe reactivar el botón, incluso si el navegador conserva el estado del intento anterior.");
 assert.match(finishSource,/virtual-exam-submit"\)\.onclick=\(\)=>\{void virtualFinishStudentExam\("submitted","Entregado por el alumno"\);\}/,"Finalizar debe enviar directamente al flujo de cierre del servidor.");
 assert.doesNotMatch(finishSource,/if\(confirm\("¿Finalizar y enviar tus respuestas\?/,"El botón no debe mostrar el aviso nativo de confirmación.");
 assert.equal(context.virtualExamElapsedSeconds("2026-12-14T12:00:00Z","2026-12-14T13:02:03Z"),3723);
