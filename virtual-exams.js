@@ -419,7 +419,7 @@ function virtualBindTeacherForm(page){
   page.querySelector("#virtual-assignee-list").addEventListener("change",()=>virtualUpdateStudentCount(page));
   page.querySelector("#virtual-answer-key").addEventListener("input",()=>virtualValidateAndPreviewKey(page));
   form.elements.question_count.addEventListener("change",()=>virtualValidateAndPreviewKey(page));form.elements.option_count.addEventListener("change",()=>virtualValidateAndPreviewKey(page));
-  page.querySelector("#virtual-key-file").addEventListener("change",event=>virtualImportAnswerKey(event.target.files?.[0],page.querySelector("#virtual-answer-key"),Number(form.elements.question_count.value),Number(form.elements.option_count.value)).then(()=>virtualValidateAndPreviewKey(page)));
+  page.querySelector("#virtual-key-file").addEventListener("change",async event=>{const result=await virtualImportAnswerKey(event.target.files?.[0],page.querySelector("#virtual-answer-key"),Number(form.elements.question_count.value),Number(form.elements.option_count.value));if(result?.updated)virtualValidateAndPreviewKey(page);if(result?.message)virtualSetStatus(page.querySelector("#virtual-key-validation"),result.message,result.state||"");});
   page.querySelectorAll("[data-key-mode]").forEach(button=>button.addEventListener("click",()=>{page.querySelectorAll("[data-key-mode]").forEach(item=>item.classList.toggle("active",item===button));if(button.dataset.keyMode==="manual"||button.dataset.keyMode==="paste")page.querySelector("#virtual-answer-key").focus();}));
   const fileInput=page.querySelector("#virtual-exam-pdf");fileInput.addEventListener("change",()=>virtualUpdatePdfFileLabel(page));
   const drop=page.querySelector(".virtual-file-drop");["dragenter","dragover"].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.add("dragging");}));["dragleave","drop"].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.remove("dragging");if(type==="drop"&&event.dataTransfer?.files?.length){fileInput.files=event.dataTransfer.files;virtualUpdatePdfFileLabel(page);}}));
@@ -544,33 +544,45 @@ function virtualLoadScript(src, globalName) {
 async function virtualImportAnswerKey(file, target, questionCount, optionCount) {
   if (!file || !target) return;
   const status = document.querySelector("#virtual-key-validation");
-  virtualSetStatus(status,"Leyendo el documento…","loading");
+  const fileName=String(file.name||"archivo").toLowerCase(),isPdf=file.type==="application/pdf"||fileName.endsWith(".pdf"),isImage=/image\/(png|jpeg|webp)/.test(file.type)||/\.(png|jpe?g|webp)$/.test(fileName);
+  virtualSetStatus(status,`Leyendo «${file.name}»…`,"loading");
   try {
     let text = "";
-    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+    if (isPdf) {
       const pdfjs = await virtualLoadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js","pdfjsLib");
       pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
       const documentPdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
-      const pages=[];
+      const pages=[],pagesForOcr=[];
       for(let pageNumber=1;pageNumber<=Math.min(documentPdf.numPages,30);pageNumber++){
         const page=await documentPdf.getPage(pageNumber); const content=await page.getTextContent();
-        pages.push(content.items.map(item=>item.str).join(" "));
+        const pageText=content.items.map(item=>item.str).join(" ");pages.push(pageText);
+        if(!virtualLooseKeyMap(pageText,questionCount,optionCount).size)pagesForOcr.push({page,pageNumber});
       }
       text=pages.join("\n");
-      if(!text.replace(/\s/g,"")){
-        const page=await documentPdf.getPage(1); const viewport=page.getViewport({scale:1.5}); const canvas=document.createElement("canvas"); canvas.width=viewport.width; canvas.height=viewport.height;
-        await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+      if(pagesForOcr.length){
+        const ocrPages=pagesForOcr.slice(0,10);virtualSetStatus(status,`Buscando respuestas escaneadas en «${file.name}»…`,"loading");
         const tesseract=await virtualLoadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","Tesseract");
-        const recognized=await tesseract.recognize(canvas,"eng"); text=recognized.data.text || "";
+        for(const {page,pageNumber} of ocrPages){
+          virtualSetStatus(status,`Leyendo página ${pageNumber} de ${documentPdf.numPages}…`,"loading");
+          const viewport=page.getViewport({scale:2}),canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+          await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+          const recognized=await tesseract.recognize(canvas,"eng");text+=`\n${recognized.data.text||""}`;canvas.width=0;canvas.height=0;
+        }
       }
-    } else if (/image\/(png|jpeg|webp)/.test(file.type)) {
+    } else if (isImage) {
       const tesseract=await virtualLoadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","Tesseract");
       const recognized=await tesseract.recognize(file,"eng"); text=recognized.data.text || "";
     } else throw new Error("Selecciona un PDF, PNG, JPG o WebP.");
-    const parsed=virtualParseKey(text,questionCount,optionCount);
-    if(!parsed.error){ target.value=parsed.answers.map((answer,index)=>`${index+1}. ${String.fromCharCode(65+answer)}`).join("\n"); target.dispatchEvent(new Event("input",{bubbles:true})); }
-    else virtualSetStatus(status,`No se pudo validar toda la clave: ${parsed.error} Corrige el texto manualmente.`,"error");
-  }catch(error){virtualSetStatus(status,error.message,"error");}
+    const detected=virtualLooseKeyMap(text,questionCount,optionCount),entries=[...detected].sort((a,b)=>a[0]-b[0]);
+    if(entries.length){
+      target.value=entries.map(([question,answer])=>`${question}. ${String.fromCharCode(65+answer)}`).join("\n");target.dispatchEvent(new Event("input",{bubbles:true}));
+      const parsed=virtualParseKey(target.value,questionCount,optionCount),message=parsed.error?`Se detectaron ${entries.length} de ${questionCount} respuestas en «${file.name}». Revisa las pendientes en la tabla.`:`Se importaron ${entries.length} respuestas desde «${file.name}». Revisa la clave antes de continuar.`;
+      return {updated:true,message,state:parsed.error?"warning":"success"};
+    }
+    const extracted=text.trim();
+    if(extracted){target.value=extracted.slice(0,6000);target.dispatchEvent(new Event("input",{bubbles:true}));return {updated:true,message:`No se reconocieron alternativas en «${file.name}». El texto detectado quedó disponible para corregirlo manualmente.`,state:"warning"};}
+    return {updated:false,message:`No se pudo leer contenido de «${file.name}». Prueba con una imagen más nítida o ingresa la clave manualmente.`,state:"error"};
+  }catch(error){return {updated:false,message:`No se pudo leer «${file.name}»: ${error.message||"revisa el archivo y tu conexión"}`,state:"error"};}
   finally { document.querySelector("#virtual-key-file").value=""; }
 }
 

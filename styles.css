@@ -14458,3 +14458,5 @@ body.virtual-review-open{overflow:hidden}
 @media(max-width:620px){.virtual-exam-info-page .virtual-info-back.secondary-nav-button{min-height:44px}.virtual-exam-performance-page .virtual-performance-back.secondary-nav-button{min-height:46px}}
 @media(prefers-reduced-motion:reduce){.secondary-nav-button{transition:none}.secondary-nav-button:hover,.secondary-nav-button:active{transform:none}}
 @media(forced-colors:active){.secondary-nav-button{border:1px solid ButtonText}.secondary-nav-button:focus-visible{outline-color:Highlight}}
+#virtual-key-validation[data-state="warning"]{color:#82530a}
+#virtual-key-validation[data-state="loading"]{color:#31586a}
