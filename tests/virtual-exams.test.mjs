@@ -154,7 +154,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-04/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-05/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -261,7 +261,8 @@ assert.equal(canonicalAttempt.attempt_number,6,"Un dato de resultado incompleto 
 assert.equal(context.virtualStudentAttemptNumber({attempt_number:null}),null,"El sistema no debe inventar el número de intento desde la posición del ranking.");
 const unpublishedDetail=context.virtualRenderAttemptDetail({id:"exam-1",grade_scale:20,show_answer_key:true,allow_download_after:false},{id:"hidden",attempt_number:5,status:"submitted",grade:20,publish_results:false,correct_count:10,incorrect_count:0,blank_count:0});
 assert.match(unpublishedDetail,/se mostrará cuando sea publicado/);
-assert.doesNotMatch(unpublishedDetail,/20 \/ 20|>10<|Ver respuestas/,"La vista individual debe respetar la publicación de resultados y claves.");
+assert.doesNotMatch(unpublishedDetail,/20 \/ 20|>10<|data-show-key="true"/,"La vista no debe publicar notas ni claves antes de que se autoricen.");
+assert.match(unpublishedDetail,/Ver respuestas/,"El alumno puede consultar sus propias alternativas aunque la clave siga oculta.");
 assert.match(unpublishedDetail,/Resultado del intento <span>5<\/span>/);
 assert.match(unpublishedDetail,/data-virtual-retry="exam-1"/);
 const performanceSource=source.slice(source.indexOf("function virtualRenderStandaloneExamResult("),source.indexOf("function virtualInfoDate("));
