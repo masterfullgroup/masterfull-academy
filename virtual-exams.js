@@ -460,10 +460,8 @@ function virtualFilterExamCards(){
 
 async function virtualEditExam(examId){
   const exam=virtualTeacherExams.find(item=>item.id===examId);if(!exam)return;
-  if(exam.published&&virtualTeacherExams.some(item=>item.id===examId)){
-    const {data:attempts,error:attemptError}=await sb.from("teacher_virtual_exam_results").select("id").eq("exam_id",examId).limit(1);if(attemptError)throw attemptError;if(attempts?.length){virtualShowTeacherToast("Este examen ya tiene intentos. Para conservar las respuestas, crea una copia antes de cambiar su contenido.","warning");return;}
-  }
   try{
+    const {data:activeAttempts,error:attemptError}=await sb.from("teacher_virtual_exam_results").select("id").eq("exam_id",examId).eq("status","active").limit(1);if(attemptError)throw attemptError;if(activeAttempts?.length){virtualShowTeacherToast("Un estudiante está realizando este examen. Podrás editarlo cuando termine el intento activo.","warning");return;}
     const [{data:key,error:keyError},{data:assigned,error:assignedError}]=await Promise.all([sb.from("virtual_exam_answer_keys").select("answers").eq("exam_id",examId).single(),sb.from("virtual_exam_assignments").select("student_id").eq("exam_id",examId)]);if(keyError)throw keyError;if(assignedError)throw assignedError;
     const {data:detail,error:detailError}=await sb.from("virtual_exams").select("*").eq("id",examId).single();if(detailError)throw detailError;
     virtualOpenCreateExam();const page=document.querySelector("#virtual-exam-editor-page"),form=page.querySelector("#virtual-exam-create-form");virtualExamEditingId=examId;virtualExamDraftPdfPath=detail.pdf_path;page.querySelector("#virtual-editor-title").textContent="Editar examen";
