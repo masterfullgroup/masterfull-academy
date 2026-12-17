@@ -948,8 +948,8 @@ function virtualRenderStandaloneExamResult(exam,result){
     if(retryButton){
       retryButton.addEventListener("click",async()=>{
         if(retryButton.disabled||retryButton.dataset.canRetry!=="true")return;
-        retryButton.disabled=true;retryButton.setAttribute("aria-busy","true");const label=retryButton.querySelector("span"),status=retryButton.closest(".virtual-attempt-detail-actions")?.querySelector("#virtual-retry-status");if(label)label.textContent="Abriendo información…";if(status)status.textContent="Actualizando las instrucciones y la disponibilidad…";
-        await virtualOpenRetryExamInfo(retryButton.dataset.virtualRetry);
+        const status=retryButton.closest(".virtual-attempt-detail-actions")?.querySelector("#virtual-retry-status");
+        await virtualStartStudentExam(retryButton.dataset.virtualRetry,{direct:true,triggerButton:retryButton,statusNode:status});
       });
       void virtualRefreshRetryAvailability(exam,retryButton);
     }
@@ -972,13 +972,6 @@ function virtualRenderStandaloneExamResult(exam,result){
     document.querySelectorAll("#session-area [data-student-tab]").forEach(tab=>{const selectedTab=tab.dataset.studentTab==="student-exams";tab.classList.toggle("active",selectedTab);tab.setAttribute("aria-current",selectedTab?"page":"false");});
     renderVirtualExamStudentPage();
   });
-}
-
-async function virtualOpenRetryExamInfo(examId){
-  virtualClearLastExamResult();document.body.classList.remove("virtual-exam-result-mode");show("student-view");
-  document.querySelectorAll("#student-view .tab-content").forEach(tab=>tab.classList.toggle("active",tab.id==="student-exams"));
-  document.querySelectorAll("#session-area [data-student-tab]").forEach(tab=>{const selected=tab.dataset.studentTab==="student-exams";tab.classList.toggle("active",selected);tab.setAttribute("aria-current",selected?"page":"false");});
-  await renderVirtualExamInfoPage(examId);
 }
 
 function virtualInfoDate(value){return value?new Date(value).toLocaleString("es-PE",{dateStyle:"long",timeStyle:"short"}):"No especificada";}
@@ -1139,23 +1132,23 @@ function virtualStudentCard(exam,attempt,key,expired=false){
   return `<article class="virtual-student-exam-card" data-status="${key}" data-search="${esc(searchable)}"><div class="virtual-student-card-head"><span class="virtual-status ${key}">${state}</span></div><h3>${esc(exam.title)}</h3><div class="virtual-student-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h11a2 2 0 0 1 2 2v13H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3h10v3M9 10h8M9 14h8M9 18h5"/></svg>${exam.question_count} preguntas</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${exam.duration_minutes} min</span></div><p class="virtual-student-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>${esc(detail)}</span></p>${action}</article>`;
 }
 
-async function virtualStartStudentExam(examId,{wakeLockAcknowledged=false}={}){
-  const exam=virtualStudentExams.find(item=>item.id===examId);const root=document.querySelector("#student-virtual-exams");const button=root?.querySelector("#virtual-info-start");const message=root?.querySelector("#virtual-exam-info-message");
-  if(!exam||!root||virtualExamEntryBusy||button?.dataset.canStart!=="true")return;
-  virtualExamEntryBusy=true;if(button){button.disabled=true;button.setAttribute("aria-disabled","true");button.setAttribute("aria-busy","true");button.textContent="Verificando e iniciando…";}
+async function virtualStartStudentExam(examId,{wakeLockAcknowledged=false,direct=false,triggerButton=null,statusNode=null}={}){
+  const exam=virtualStudentExams.find(item=>item.id===examId);const root=document.querySelector("#student-virtual-exams");const button=direct?triggerButton:root?.querySelector("#virtual-info-start");const message=direct?statusNode:root?.querySelector("#virtual-exam-info-message");
+  if(!exam||(!direct&&!root)||virtualExamEntryBusy||button?.dataset[direct?"canRetry":"canStart"]!=="true")return;
+  virtualExamEntryBusy=true;if(button){button.disabled=true;button.setAttribute("aria-disabled","true");button.setAttribute("aria-busy","true");if(direct){const label=button.querySelector("span");if(label)label.textContent="Iniciando examen…";}else button.textContent="Verificando e iniciando…";}
   let enteredFullscreenForExam=false;let state=virtualStudentSessionState(examId);let sessionToken=state?.sessionToken||crypto.randomUUID();
   if(!state?.sessionToken){state={sessionToken};virtualPersistStudentSessionState(examId,state);}
-  const showMessage=(text,stateName="")=>{const target=document.querySelector("#virtual-exam-info-message");if(target){target.textContent=text;target.dataset.state=stateName;}};
+  const showMessage=(text,stateName="")=>{const target=direct?message:document.querySelector("#virtual-exam-info-message");if(target){target.textContent=text;target.dataset.state=stateName;}};
   try{
     showMessage("Confirmando con el servidor que puedes iniciar…","loading");
     const {data:eligibility,error:checkError}=await sb.rpc("check_virtual_exam_start",{target_exam_id:examId,target_session_token:sessionToken});if(checkError)throw checkError;
-    if(eligibility?.allowed!==true){await renderVirtualExamInfoPage(examId);return;}
+    if(eligibility?.allowed!==true){if(direct){const availability=virtualRetryAttemptAvailability(eligibility);showMessage(virtualRetryAvailabilityMessage(eligibility,availability),eligibility?.reason||"unavailable");if(button){button.dataset.canRetry="false";button.disabled=true;button.removeAttribute("aria-busy");}return;}await renderVirtualExamInfoPage(examId);return;}
     if(eligibility.active_attempt===true){if(!state?.attemptId)throw new Error("No se pudo recuperar la sesión segura del intento activo. Vuelve a tus exámenes e ingresa desde este dispositivo.");}
     else{sessionToken=crypto.randomUUID();state={sessionToken};virtualPersistStudentSessionState(examId,state);}
     if(!wakeLockAcknowledged&&!await virtualPrepareScreenWakeLock()){
       const explanation=virtualWakeLockSupported()?"El navegador no permitió mantener la pantalla encendida. Puedes continuar; que el Wake Lock se libere no cuenta por sí solo como una infracción.":"Este navegador no admite mantener la pantalla encendida. Puedes continuar; la inactividad del teclado o del ratón no es una infracción.";
-      const target=document.querySelector("#virtual-exam-info-message");
-      if(target){target.dataset.state="warning";target.innerHTML=`<span>${esc(explanation)}</span><div class="virtual-wake-choice"><button class="btn primary" type="button" data-wake-continue>Continuar sin bloqueo</button><button class="btn secondary" type="button" data-wake-cancel>Volver</button></div>`;target.querySelector("[data-wake-continue]").addEventListener("click",()=>{target.textContent="Continuando sin bloqueo de pantalla…";void virtualStartStudentExam(examId,{wakeLockAcknowledged:true});});target.querySelector("[data-wake-cancel]").addEventListener("click",()=>{target.textContent="El cronómetro comenzará solo cuando el servidor confirme el inicio.";target.dataset.state="";if(button){button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>Iniciar examen</span>';button.disabled=false;button.setAttribute("aria-disabled","false");}});}
+      const target=direct?message:document.querySelector("#virtual-exam-info-message");
+      if(target){target.dataset.state="warning";target.innerHTML=`<span>${esc(explanation)}</span><div class="virtual-wake-choice"><button class="btn primary" type="button" data-wake-continue>Continuar sin bloqueo</button><button class="btn secondary" type="button" data-wake-cancel>Volver</button></div>`;target.querySelector("[data-wake-continue]").addEventListener("click",()=>{target.textContent="Continuando sin bloqueo de pantalla…";void virtualStartStudentExam(examId,{wakeLockAcknowledged:true,direct,triggerButton:button,statusNode:message});});target.querySelector("[data-wake-cancel]").addEventListener("click",()=>{target.textContent=direct?"El examen no se ha iniciado.":"El cronómetro comenzará solo cuando el servidor confirme el inicio.";target.dataset.state="";if(button){button.innerHTML=direct?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M20 12a8 8 0 0 0-14.9-4M4 12a8 8 0 0 0 14.9 4"/></svg><span>Realizar otro intento</span><svg class="virtual-retry-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>Iniciar examen</span>';button.disabled=direct?button.dataset.canRetry!=="true":button.dataset.canStart!=="true";button.setAttribute("aria-disabled",String(button.disabled));}});}
       await virtualReleaseScreenWakeLock();return;
     }
     if(exam.require_fullscreen&&!document.fullscreenElement){try{await document.documentElement.requestFullscreen();enteredFullscreenForExam=true;}catch{showMessage("Este examen requiere pantalla completa. Permítela desde el aviso del navegador y vuelve a intentarlo.","error");await virtualReleaseScreenWakeLock();return;}}
@@ -1165,9 +1158,10 @@ async function virtualStartStudentExam(examId,{wakeLockAcknowledged=false}={}){
     if(data.status!=="active")throw new Error("El intento ya finalizó.");
     state={sessionToken,attemptId:data.attempt_id};virtualPersistStudentSessionState(examId,state);
     virtualSyncServerClock(data.server_now,requestRoundTrip,data.attempt_id);
+    if(direct){virtualClearLastExamResult();document.body.classList.remove("virtual-exam-result-mode");}
     await virtualOpenStudentExam(exam,data,state);
   }catch(error){if(!activeVirtualExam)await virtualReleaseScreenWakeLock();if(enteredFullscreenForExam&&document.fullscreenElement)await document.exitFullscreen().catch(()=>{});showMessage(virtualExamOperationError(error),"error");}
-  finally{virtualExamEntryBusy=false;const startButton=document.querySelector("#virtual-info-start");if(startButton){startButton.removeAttribute("aria-busy");if(!document.querySelector("[data-wake-continue]")){const actionLabel=state?.attemptId?"Continuar examen":"Iniciar examen";startButton.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>${actionLabel}</span>`;const enabled=startButton.dataset.canStart==="true";startButton.disabled=!enabled;startButton.setAttribute("aria-disabled",String(!enabled));}}}
+  finally{virtualExamEntryBusy=false;const startButton=direct?triggerButton:document.querySelector("#virtual-info-start");if(startButton){startButton.removeAttribute("aria-busy");if(!document.querySelector("[data-wake-continue]")){if(direct){const label=startButton.querySelector("span");if(label)label.textContent="Realizar otro intento";const enabled=startButton.dataset.canRetry==="true";startButton.disabled=!enabled;startButton.setAttribute("aria-disabled",String(!enabled));}else{const actionLabel=state?.attemptId?"Continuar examen":"Iniciar examen";startButton.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>${actionLabel}</span>`;const enabled=startButton.dataset.canStart==="true";startButton.disabled=!enabled;startButton.setAttribute("aria-disabled",String(!enabled));}}}}
 }
 
 async function virtualOpenStudentExam(exam,attempt,state){

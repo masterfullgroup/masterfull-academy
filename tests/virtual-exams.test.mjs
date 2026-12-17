@@ -156,7 +156,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-07/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-08/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);
@@ -359,7 +359,8 @@ assert.match(styles,/\.virtual-attempt-detail-actions \.result-action-review\{bo
 assert.match(styles,/\.virtual-attempt-detail-actions>\.virtual-retry-action\{order:3;[^}]*border-left:1px solid/);
 assert.match(styles,/@media\(max-width:760px\)[\s\S]*?\.virtual-attempt-detail-actions>\.virtual-retry-action\{grid-column:1\/-1;grid-row:1/);
 assert.match(styles,/@media\(max-width:420px\)[\s\S]*?\.virtual-attempt-detail-actions>\[data-review-container\]\{grid-row:3\}/);
-assert.match(source,/await virtualOpenRetryExamInfo\(retryButton\.dataset\.virtualRetry\)/,"El botón abre la ficha del examen y exige una confirmación de inicio separada.");
+assert.match(source,/virtualStartStudentExam\(retryButton\.dataset\.virtualRetry,\{direct:true,triggerButton:retryButton,statusNode:status\}\)/,"Realizar otro intento debe iniciar directamente el flujo seguro del examen.");
+assert.match(source,/if\(direct\)\{virtualClearLastExamResult\(\);document\.body\.classList\.remove\("virtual-exam-result-mode"\);\}/,"La pantalla de resultados se cierra solo tras confirmar el inicio seguro del nuevo intento.");
 assert.match(source,/check_virtual_exam_start",\{target_exam_id:exam\.id,target_session_token:null\}/);
 assert.match(source,/eligibility\?\.attempts_remaining/);
 assert.match(source,/data-close-editor aria-label="Cerrar editor"/,"El editor debe mostrar un control claro para cerrar.");
