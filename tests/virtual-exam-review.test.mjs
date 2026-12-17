@@ -80,7 +80,7 @@ assert.equal(permissionNote.hidden,false,"Sin permiso de claves, se informa cuá
 }
 
 const detailSource=source.slice(source.indexOf("function virtualRenderAttemptDetail("),source.indexOf("function virtualRenderStudentReviewGrid("));
-assert.match(detailSource,/data-review-container><button class="btn secondary" data-virtual-review=/,"Cada intento debe permitir consultar las respuestas propias.");
+assert.match(detailSource,/data-review-container><button class="btn secondary result-action-review" data-virtual-review=/,"Cada intento debe permitir consultar las respuestas propias.");
 assert.match(detailSource,/data-show-key="\$\{showAnswerKey\}"/,"La clave se habilita solo de acuerdo con el permiso del examen.");
 assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/id="virtual-review-modal"[^>]*role="dialog" aria-modal="true"/);
 const css=fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8");

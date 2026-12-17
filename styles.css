@@ -14411,6 +14411,34 @@ body.virtual-review-open{overflow:hidden}
 @media(max-width:620px){.virtual-attempt-detail-actions{grid-template-columns:minmax(0,1fr)}.virtual-attempt-detail-actions>.virtual-retry-action{width:100%;min-width:0}.virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-button{width:100%;min-width:0;font-size:16px}.virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-status{max-width:none;text-align:center}}
 @media(prefers-reduced-motion:reduce){.virtual-attempt-detail-actions .virtual-retry-button{transition:none}}
 
+/* Clear hierarchy for the three result actions. */
+.virtual-attempt-detail-actions{display:flex;align-items:flex-start;justify-content:flex-start;gap:12px 14px;flex-wrap:wrap}
+.virtual-attempt-detail-actions>[data-review-container]{order:2;display:flex;align-items:flex-start}
+.virtual-attempt-detail-actions>.virtual-retry-action{order:3;margin-left:auto;padding-left:18px;border-left:1px solid #d8e2e6}
+.virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-status{max-width:340px;text-align:right}
+.virtual-attempt-detail-actions .result-action-download,.virtual-attempt-detail-actions .result-action-review{box-sizing:border-box;display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:9px;padding:11px 17px;border-radius:8px;font-size:15px;font-weight:650;line-height:1.2;white-space:nowrap;box-shadow:0 1px 3px #173b4a0a;transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}
+.virtual-attempt-detail-actions .result-action-download{order:1;border:1px solid #b7d3e2;background:#edf6fb;color:#175a7b}
+.virtual-attempt-detail-actions .result-action-download:hover{transform:none;border-color:#7eafc9;background:#dfedf5;color:#104965;box-shadow:0 3px 8px #155d7b17}
+.virtual-attempt-detail-actions .result-action-review{border:1px solid #b9dbc3;background:#edf7ef;color:#176536}
+.virtual-attempt-detail-actions .result-action-review:hover{transform:none;border-color:#84bd94;background:#e2f2e6;color:#10542a;box-shadow:0 3px 8px #18733b18}
+.virtual-attempt-detail-actions .result-action-download svg,.virtual-attempt-detail-actions .result-action-review svg{width:19px;height:19px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.virtual-attempt-detail-actions .result-action-download:focus-visible,.virtual-attempt-detail-actions .result-action-review:focus-visible{outline:3px solid #14779570;outline-offset:3px}
+.virtual-attempt-detail-actions .result-action-download:active,.virtual-attempt-detail-actions .result-action-review:active{transform:none}
+.virtual-attempt-detail-actions>.virtual-retry-action{order:3;min-width:min(300px,40%);padding-left:20px;border-left:1px solid #d8e2e6}
+.virtual-attempt-detail-actions .virtual-retry-button{min-height:52px;height:52px;gap:10px;padding:12px 20px;border-color:#a72c3a;border-radius:9px;background:#c43143;box-shadow:0 3px 8px #97212e25;font-size:16px;font-weight:650;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+.virtual-attempt-detail-actions .virtual-retry-button:hover:not(:disabled){transform:none;border-color:#922331;background:#aa2938;box-shadow:0 5px 11px #97212e30}
+.virtual-attempt-detail-actions .virtual-retry-button:focus-visible{outline:3px solid #c4314366;outline-offset:3px}
+.virtual-attempt-detail-actions .virtual-retry-button:active:not(:disabled){transform:none}
+.virtual-attempt-detail-actions .virtual-retry-button:disabled{border-color:#c9d3d8;background:#e8edef;color:#52636c;box-shadow:none;opacity:1;cursor:not-allowed}
+.virtual-attempt-detail-actions .virtual-retry-button svg{width:19px;height:19px;flex:0 0 auto}
+.virtual-attempt-detail-actions .virtual-retry-button .virtual-retry-arrow{width:17px;height:17px;margin-left:2px}
+.virtual-attempt-detail-actions .virtual-retry-button .virtual-retry-arrow path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.virtual-attempt-detail-actions .virtual-retry-status{display:block;max-width:100%;padding-top:1px;text-align:right}
+@media(max-width:760px){.virtual-attempt-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}.virtual-attempt-detail-actions>.virtual-retry-action{grid-column:1/-1;grid-row:1;width:100%;min-width:0;margin:0 0 3px;padding:0;border:0}.virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-button{width:100%;min-width:0}.virtual-attempt-detail-actions>.virtual-retry-action>.virtual-retry-status{max-width:none;text-align:center}.virtual-attempt-detail-actions>[data-review-container]{grid-column:2;grid-row:2}.virtual-attempt-detail-actions .result-action-download{grid-column:1;grid-row:2;width:100%}.virtual-attempt-detail-actions>[data-review-container],.virtual-attempt-detail-actions .result-action-review{width:100%}}
+@media(max-width:420px){.virtual-attempt-detail-actions{grid-template-columns:1fr}.virtual-attempt-detail-actions>.virtual-retry-action,.virtual-attempt-detail-actions .result-action-download,.virtual-attempt-detail-actions>[data-review-container]{grid-column:1}.virtual-attempt-detail-actions .result-action-download{grid-row:2}.virtual-attempt-detail-actions>[data-review-container]{grid-row:3}.virtual-attempt-detail-actions .result-action-download,.virtual-attempt-detail-actions .result-action-review{min-height:46px}}
+@media(prefers-reduced-motion:reduce){.virtual-attempt-detail-actions .result-action-download,.virtual-attempt-detail-actions .result-action-review,.virtual-attempt-detail-actions .virtual-retry-button{transition:none}}
+@media(forced-colors:active){.virtual-attempt-detail-actions .result-action-download,.virtual-attempt-detail-actions .result-action-review,.virtual-attempt-detail-actions .virtual-retry-button{border:1px solid ButtonText}}
+
 /* Compact, grouped security and PDF permission controls. */
 .virtual-security-block{display:grid;gap:12px;margin:0;padding:0 0 16px;border:0;border-bottom:1px solid #d8e2e6}
 .virtual-security-block+.virtual-security-block{padding-top:16px}

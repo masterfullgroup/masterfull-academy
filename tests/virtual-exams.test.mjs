@@ -347,6 +347,14 @@ assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\{bo
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:hover:not\(:disabled\)\{border-color:#992936;background:#ad2f3d/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:disabled\{border-color:#c9d3d8;background:#e8edef;color:#52636c/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button:active:not\(:disabled\)\{transform:none\}/);
+assert.match(selectedDetail,/class="btn secondary result-action-download"/);
+assert.match(selectedDetail,/class="btn secondary result-action-review"/);
+assert.match(selectedDetail,/class="virtual-retry-arrow"/);
+assert.match(styles,/\.virtual-attempt-detail-actions \.result-action-download\{order:1;border:1px solid #[0-9a-f]+;background:#[0-9a-f]+;color:#[0-9a-f]+\}/i);
+assert.match(styles,/\.virtual-attempt-detail-actions \.result-action-review\{border:1px solid #[0-9a-f]+;background:#[0-9a-f]+;color:#[0-9a-f]+\}/i);
+assert.match(styles,/\.virtual-attempt-detail-actions>\.virtual-retry-action\{order:3;[^}]*border-left:1px solid/);
+assert.match(styles,/@media\(max-width:760px\)[\s\S]*?\.virtual-attempt-detail-actions>\.virtual-retry-action\{grid-column:1\/-1;grid-row:1/);
+assert.match(styles,/@media\(max-width:420px\)[\s\S]*?\.virtual-attempt-detail-actions>\[data-review-container\]\{grid-row:3\}/);
 assert.match(source,/await virtualOpenRetryExamInfo\(retryButton\.dataset\.virtualRetry\)/,"El botón abre la ficha del examen y exige una confirmación de inicio separada.");
 assert.match(source,/check_virtual_exam_start",\{target_exam_id:exam\.id,target_session_token:null\}/);
 assert.match(source,/eligibility\?\.attempts_remaining/);
