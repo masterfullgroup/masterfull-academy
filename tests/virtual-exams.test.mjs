@@ -6,6 +6,11 @@ const source = readFileSync(new URL("../virtual-exams.js", import.meta.url), "ut
 const context = { window: { addEventListener() {} }, console, esc: value => String(value ?? ""), translateError: () => "Error traducido" };
 runInNewContext(source, context);
 
+assert.equal(context.virtualDisplayExamTitle("EXAMEN DE ENTRADA 1"),"Examen de entrada 1","Los títulos totalmente en mayúsculas se presentan en estilo oración.");
+assert.equal(context.virtualDisplayExamTitle("Simulacro de admisión N.° 01"),"Simulacro de admisión N.° 01","Los títulos que ya tienen mayúsculas y minúsculas se conservan.");
+assert.equal(context.virtualFormatCompactExamScore(1520),"1,520","El puntaje máximo entero no muestra signo ni decimales innecesarios.");
+assert.equal(context.virtualFormatCompactExamScore(95.25),"95.25","El formato compacto conserva los decimales reales cuando existen.");
+
 const parsed = context.virtualParseKey("1. A\n2. C\n3. D", 3, 5);
 assert.deepEqual(Array.from(parsed.answers), [0, 2, 3]);
 assert.equal(parsed.error, "");
@@ -156,7 +161,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-11/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-12/);
 const attemptNumberMigration=readFileSync(new URL("../supabase/migrations/20261216020000_virtual_exam_start_returns_attempt_number.sql",import.meta.url),"utf8");
 assert.match(attemptNumberMigration,/return jsonb_build_object\('attempt_id', a\.id, 'attempt_number', a\.attempt_number[\s\S]*?'resumed', true/,"Al reanudar, el servidor devuelve el número cronológico del intento existente.");
 assert.match(attemptNumberMigration,/return jsonb_build_object\('attempt_id', a\.id, 'attempt_number', a\.attempt_number[\s\S]*?'resumed', false/,"Al crear un intento, el servidor devuelve su número cronológico real.");
@@ -232,6 +237,12 @@ assert.match(startInfoSource,/virtual-info-start-form/);
 assert.match(startInfoSource,/<\/aside><form class="virtual-info-start-form">[\s\S]*?data-can-start=/,"El botón debe quedar dentro del contenedor cuya distribución responsive lo controla.");
 assert.match(startInfoSource,/if\(securityPanel\)infoColumns\.after\(securityPanel\);[\s\S]*?\.after\(startForm\)/,"La seguridad y el botón de inicio se ubican debajo de las columnas principales.");
 assert.match(startInfoSource,/instructionMarkup=instructionItems\.map\(item=>`<li><svg/,"Las instrucciones mantienen iconos lineales sin dependencias externas.");
+assert.match(startInfoSource,/<button type="button" class="virtual-info-back" data-back-to-exams>[\s\S]*?<\/button><header class="virtual-exam-info-hero">/,"La navegación queda fuera de la cabecera institucional.");
+assert.match(startInfoSource,/<h1>\$\{esc\(virtualDisplayExamTitle\(exam\.title\)\)\}<\/h1>/,"El encabezado muestra el título en estilo oración.");
+assert.match(startInfoSource,/class="virtual-info-fact-label">Preguntas<\/span><strong>\$\{exam\.question_count\}<\/strong><small>en total/);
+assert.match(startInfoSource,/class="virtual-info-fact-label">Duración<\/span><strong>\$\{exam\.duration_minutes\}<\/strong><small>minutos/);
+assert.match(startInfoSource,/class="virtual-info-fact-label">\$\{attemptsLabel\}<\/span><strong>\$\{esc\(attemptValue\)\}<\/strong><small>de \$\{attemptsAllowed\} permitidos/);
+assert.match(startInfoSource,/class="virtual-info-fact-label">Puntaje máximo<\/span><strong>\$\{scoreMax\}<\/strong><small>puntos/);
 assert.deepEqual(Array.from(context.virtualExamInstructionItems("Lee cada pregunta. Selecciona una alternativa.")),["Lee cada pregunta.","Selecciona una alternativa."]);
 assert.deepEqual(Array.from(context.virtualExamInstructionItems("• Lee la pregunta.\n- Marca una alternativa.")),["Lee la pregunta.","Marca una alternativa."]);
 const standaloneResultSource=source.slice(source.indexOf("function virtualRenderStandaloneExamResult("),source.indexOf("function virtualInfoDate("));
@@ -358,6 +369,11 @@ assert.match(styles,/\.virtual-exam-info-page \.virtual-exam-info-content\{grid-
 assert.match(styles,/\.virtual-exam-info-page>\.virtual-info-security\{/);
 assert.match(styles,/--exam-start:#e52427/);
 assert.match(styles,/\.virtual-exam-info-facts\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+assert.match(styles,/\.virtual-exam-info-page \.virtual-exam-info-facts\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,"La sección superior usa cuatro tarjetas en escritorio.");
+assert.match(styles,/@media\(max-width:900px\)\{\.virtual-exam-info-page \.virtual-exam-info-facts\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"Las tarjetas se redistribuyen en tablet.");
+assert.match(styles,/@media\(max-width:380px\)\{\.virtual-exam-info-page \.virtual-exam-info-facts\{grid-template-columns:minmax\(0,1fr\)\}/,"En celulares pequeños las tarjetas se apilan en una columna.");
+assert.match(styles,/\.virtual-exam-info-page \.virtual-exam-info-heading h1\{[^}]*font-weight:600/);
+assert.match(styles,/\.virtual-exam-info-page\{[^}]*box-sizing:border-box/,"El contenedor no debe desbordar horizontalmente en celular al sumar el padding.");
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-instructions ul\{[^}]*list-style:disc/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-start-button svg\{display:block;width:18px;height:18px;flex:0 0 18px/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\{border:1px solid #ad2f3d;background:#c33b4a;color:#fff/);
