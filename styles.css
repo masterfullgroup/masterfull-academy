@@ -14532,10 +14532,11 @@ body.app-shell-mode .virtual-exam-info-page .virtual-info-start-button:not(:disa
 .virtual-review-filters button{display:inline-flex;min-height:39px;align-items:center;justify-content:center;gap:9px;padding:7px 13px;border:1px solid #cbd9df;border-radius:8px;background:#fff;color:#385666;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .16s,border-color .16s,color .16s,box-shadow .16s}
 .virtual-review-filters button span{display:inline-grid;min-width:23px;height:23px;place-items:center;padding:0 5px;border-radius:999px;background:#edf2f4;color:#536b77;font-size:11px;font-variant-numeric:tabular-nums}
 .virtual-review-filters button:hover:not(:disabled){border-color:#7d9aa7;background:#f6f9fa}
-.virtual-review-filters button[aria-pressed="true"]{border-color:#123e53;background:#123e53;color:#fff;box-shadow:0 2px 6px #123e5325}
-.virtual-review-filters button[aria-pressed="true"] span{background:#ffffff25;color:#fff}
+.virtual-review-filters button:not(:disabled)[aria-pressed="true"]{border-color:#123e53;background:#123e53;color:#fff;box-shadow:0 2px 6px #123e5325}
+.virtual-review-filters button:not(:disabled)[aria-pressed="true"] span{background:#ffffff25;color:#fff}
 .virtual-review-filters button:focus-visible{outline:3px solid #14779570;outline-offset:2px}
-.virtual-review-filters button:disabled{background:#f0f3f4;color:#84949b;cursor:not-allowed;opacity:.78}
+.virtual-review-filters button:disabled,.virtual-review-filters button:disabled[aria-pressed="true"]{border-color:#cbd9df;background:#edf2f4;color:#526b77;box-shadow:none;cursor:not-allowed;opacity:1}
+.virtual-review-filters button:disabled span{background:#dfe8ec;color:#455f6b}
 .virtual-review-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));grid-auto-rows:minmax(132px,auto);gap:13px;overflow:visible;padding:0 1px 4px}
 .virtual-review-cell{display:flex;min-height:132px;flex-direction:column;align-content:initial;gap:0;overflow:hidden;padding:0;border-color:#d4dfe4;border-radius:10px;background:#fff;box-shadow:0 3px 10px #16384a0b;transition:box-shadow .16s,border-color .16s}
 .virtual-review-cell:hover{border-color:#b8cbd3;box-shadow:0 7px 16px #16384a14}

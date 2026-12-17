@@ -58,7 +58,7 @@ assert.equal(permissionNote.hidden,false,"Sin permiso de claves, se informa cuá
   const makeCell=(state)=>({hidden:false,classList:{contains(name){return state===name;}}});
   const cells=[makeCell("is-correct"),makeCell("is-correct"),makeCell("is-incorrect"),makeCell("is-blank")];
   const values=new Map(),segments=["correct","incorrect","blank"].map(data=>({dataset:{reviewSegment:data},style:{},hidden:false}));
-  const makeButton=(filter)=>({dataset:{reviewFilter:filter},attrs:{},setAttribute(name,value){this.attrs[name]=value;},disabled:false});
+  const makeButton=(filter)=>({dataset:{reviewFilter:filter},attrs:{"aria-pressed":"false"},setAttribute(name,value){this.attrs[name]=value;},getAttribute(name){return this.attrs[name]??null;},disabled:false});
   const filters=["all","is-correct","is-incorrect","is-blank"].map(makeButton),counts=["all","is-correct","is-incorrect","is-blank"].map(name=>({dataset:{reviewFilterCount:name},textContent:""}));
   counts.forEach(count=>values.set(`[data-review-filter-count="${count.dataset.reviewFilterCount}"]`,count));
   const summaryModal={querySelector(selector){return values.get(selector)||null;},querySelectorAll(selector){if(selector==="[data-review-segment]")return segments;if(selector==="[data-review-filter]")return filters;if(selector==='[data-review-filter="is-correct"],[data-review-filter="is-incorrect"]')return filters.slice(1,3);return[];}};
@@ -76,6 +76,11 @@ assert.equal(permissionNote.hidden,false,"Sin permiso de claves, se informa cuá
   context.virtualUpdateReviewSummary(summaryModal,summaryGrid,false);
   assert.equal(values.get("[data-review-correct]").textContent,"—");
   assert.equal(filters[1].disabled,true);assert.equal(filters[2].disabled,true);
+  filters[2].attrs["aria-pressed"]="true";
+  context.virtualUpdateReviewSummary(summaryModal,summaryGrid,false);
+  assert.equal(filters[2].attrs["aria-pressed"],"false","Un filtro deshabilitado nunca debe conservar el estado seleccionado de alto contraste.");
+  assert.equal(filters[0].attrs["aria-pressed"],"true","Al ocultarse las claves, la selección vuelve a Todas.");
+  assert.ok(cells.every(cell=>!cell.hidden),"Al ocultarse las claves, la cuadrícula vuelve a mostrar todas las respuestas.");
   assert.equal(counts[3].textContent,"1");
 }
 
@@ -96,7 +101,8 @@ assert.match(reviewHtml,/data-review-filter="is-correct"/);
 assert.match(reviewHtml,/data-review-total/);
 assert.match(css,/\.virtual-review-card-head/);
 assert.match(css,/\.virtual-review-summary\{display:grid;grid-template-columns:repeat\(4/);
-assert.match(css,/\.virtual-review-filters button\[aria-pressed="true"\]/);
+assert.match(css,/\.virtual-review-filters button:not\(:disabled\)\[aria-pressed="true"\]/);
+assert.match(css,/\.virtual-review-filters button:disabled span\{background:#dfe8ec;color:#455f6b\}/);
 assert.match(css,/@media\(max-width:560px\)[\s\S]*?\.virtual-review-summary\{grid-template-columns:repeat\(2/);
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.virtual-review-cell\{transition:none\}/);
 

@@ -884,7 +884,12 @@ function virtualUpdateReviewSummary(modal,grid,answerKeyAvailable){
   for(const filter of ["all","is-correct","is-incorrect","is-blank"])set(`[data-review-filter-count="${filter}"]`,filter==="all"?counts.all:answerKeyAvailable?counts[filter]:filter==="is-blank"?counts[filter]:"—");
   const segments=modal.querySelectorAll("[data-review-segment]");segments.forEach(segment=>{const state=segment.dataset.reviewSegment;segment.hidden=!answerKeyAvailable;segment.style.width=counts.all?`${(counts[state]/counts.all)*100}%`:"0%";});
   const note=modal.querySelector(".virtual-review-permission-note");if(note)note.hidden=answerKeyAvailable;
-  modal.querySelectorAll('[data-review-filter="is-correct"],[data-review-filter="is-incorrect"]').forEach(button=>{button.disabled=!answerKeyAvailable;});
+  const filters=[...modal.querySelectorAll("[data-review-filter]")],answerFilters=filters.filter(button=>button.dataset.reviewFilter==="is-correct"||button.dataset.reviewFilter==="is-incorrect");
+  answerFilters.forEach(button=>{button.disabled=!answerKeyAvailable;});
+  if(!answerKeyAvailable&&answerFilters.some(button=>button.getAttribute("aria-pressed")==="true")){
+    filters.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.reviewFilter==="all")));
+    cells.forEach(cell=>{cell.hidden=false;});
+  }
   modal.querySelectorAll("[data-review-filter]").forEach(button=>button.onclick=()=>{
     if(button.disabled)return;
     const filter=button.dataset.reviewFilter;

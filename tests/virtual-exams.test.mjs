@@ -156,7 +156,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-09/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-10/);
 const attemptNumberMigration=readFileSync(new URL("../supabase/migrations/20261216020000_virtual_exam_start_returns_attempt_number.sql",import.meta.url),"utf8");
 assert.match(attemptNumberMigration,/return jsonb_build_object\('attempt_id', a\.id, 'attempt_number', a\.attempt_number[\s\S]*?'resumed', true/,"Al reanudar, el servidor devuelve el número cronológico del intento existente.");
 assert.match(attemptNumberMigration,/return jsonb_build_object\('attempt_id', a\.id, 'attempt_number', a\.attempt_number[\s\S]*?'resumed', false/,"Al crear un intento, el servidor devuelve su número cronológico real.");
