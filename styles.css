@@ -14494,6 +14494,22 @@ body.virtual-review-open{overflow:hidden}
 #virtual-key-validation[data-state="warning"]{color:#82530a}
 #virtual-key-validation[data-state="loading"]{color:#31586a}
 
+/* Espacio útil y márgenes consistentes en los shells de estudiante y profesor. */
+body.app-shell-mode:not(.teacher-shell-mode)>main{width:calc(100% - 230px);max-width:none;margin:0 0 0 230px;padding:24px;box-sizing:border-box}
+body.teacher-shell-mode.app-shell-mode>main{width:calc(100% - 248px);max-width:none;margin:0 0 0 248px;padding:24px;box-sizing:border-box}
+body.app-shell-mode>main:has(.virtual-exam-info-page){padding:0}
+body.teacher-shell-mode #teacher-view{width:100%;max-width:none;margin:0}
+body.teacher-shell-mode #teacher-view .teacher-page-head{min-height:0;margin:0 0 16px;padding:20px 22px}
+.virtual-exam-info-page{width:100%;max-width:none;margin:0;padding:24px;gap:16px}
+body.app-shell-mode .virtual-exam-info-page .virtual-info-start-button:not(:disabled){border-color:#103447!important;background:#103447!important;color:#fff!important;box-shadow:0 3px 9px #10344724}
+body.app-shell-mode .virtual-exam-info-page .virtual-info-start-button:not(:disabled):hover{border-color:#0a2939!important;background:#0a2939!important;color:#fff!important;transform:none;box-shadow:0 4px 12px #10344730}
+/* Mantiene el estado principal de reintento rojo pese a la regla global de .btn. */
+#virtual-exam-result-content .virtual-attempt-detail-actions .virtual-retry-button:not(:disabled){border-color:#a72c3a!important;background:#c43143!important;color:#fff!important}
+#virtual-exam-result-content .virtual-attempt-detail-actions .virtual-retry-button:not(:disabled):hover{border-color:#922331!important;background:#aa2938!important;color:#fff!important;transform:none}
+#virtual-exam-result-content .virtual-attempt-detail-actions .virtual-retry-button:disabled{border-color:#c9d3d8!important;background:#e8edef!important;color:#52636c!important;box-shadow:none!important}
+@media(max-width:900px){body.app-shell-mode:not(.teacher-shell-mode)>main,body.teacher-shell-mode.app-shell-mode>main{width:100%;margin:0;padding:18px}body.app-shell-mode>main:has(.virtual-exam-info-page){padding:0}}
+@media(max-width:600px){body.app-shell-mode:not(.teacher-shell-mode)>main,body.teacher-shell-mode.app-shell-mode>main{padding:14px}body.app-shell-mode>main:has(.virtual-exam-info-page){padding:0}.virtual-exam-info-page{padding:16px;gap:12px}body.teacher-shell-mode #teacher-view .teacher-page-head{margin-bottom:12px;padding:16px}}
+
 /* Revisión de respuestas, resumen académico y filtros accesibles */
 .virtual-review-dialog{grid-template-rows:auto minmax(0,1fr);background:#f3f7f9;border-color:#cbdbe2}
 .virtual-review-header{position:sticky;top:0;z-index:2;grid-template-columns:minmax(0,1fr) auto;min-height:112px;padding:21px 28px 19px;border-top:5px solid #d62828;background:#fff;box-shadow:0 5px 16px #16384a0c}

@@ -57,8 +57,8 @@ assert.match(html,/Marca preguntas para revisarlas después/,"La ficha debe expl
 assert.match(source,/Marcar pregunta para revisar después/,"La bandera debe tener una etiqueta explícita.");
 assert.match(source,/virtualReviewToggle|data-review-question/);
 assert.match(html,/virtual-exams\.js\?v=20261216-06/);
-assert.match(html,/styles\.css\?v=20261216-04/);
-assert.match(html,/styles\.css\?v=20261216-04&virtual=20261216-06/);
+assert.match(html,/styles\.css\?v=20261216-05/);
+assert.match(html,/styles\.css\?v=20261216-05&virtual=20261216-07/);
 assert.match(html,/virtual-pdf-page-count/);
 assert.match(html,/virtual-pdf-zoom/);
 assert.match(html,/virtual-pdf-toolbar-group/);
