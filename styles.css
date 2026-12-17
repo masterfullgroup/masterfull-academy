@@ -13615,6 +13615,9 @@ body.app-shell-mode #student-view:has(#student-exams.active)>.dashboard-head,bod
 .virtual-student-card-actions .btn:hover{border-color:#104b5d;background:#104b5d;box-shadow:0 3px 8px #15394a1c}
 .virtual-student-card-actions .btn:focus-visible{outline:3px solid #17678044;outline-offset:2px}
 .virtual-student-card-actions .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.virtual-student-card-actions .virtual-student-results-button{border-color:#cbdde3;background:#f4f8f9;color:#174d63}
+.virtual-student-card-actions .virtual-student-results-button:hover{border-color:#9dbdc8;background:#eaf3f5;color:#123e53;box-shadow:0 2px 6px #15394a12}
+.virtual-student-card-actions .virtual-student-results-button:active{background:#e0ecef}
 .virtual-student-empty{display:grid;justify-items:center;gap:6px;padding:48px 20px;border:1px dashed #cbdce2;border-radius:12px;background:#fbfdfd;text-align:center}
 .virtual-student-empty>span{display:grid;width:46px;height:46px;place-items:center;border-radius:13px;background:#e9f4f6;color:#176780;font-size:22px}
 .virtual-student-empty h3{margin:6px 0 0;color:#24485a;font-size:17px}
