@@ -339,6 +339,7 @@ assert.match(styles,/\.virtual-exam-info-facts\{grid-template-columns:repeat\(4,
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-instructions ul\{[^}]*list-style:disc/);
 assert.match(styles,/\.virtual-exam-info-content \.virtual-info-start-button svg\{display:block;width:18px;height:18px;flex:0 0 18px/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\{border:1px solid #ad2f3d;background:#c33b4a;color:#fff/);
+assert.match(styles,/#virtual-exam-result-content \.virtual-attempt-detail-actions \.virtual-retry-button:not\(:disabled\)\{border-color:#a72c3a;background:#c43143;color:#fff/);
 assert.match(styles,/\.virtual-attempt-detail-actions \.virtual-retry-button\[aria-busy="true"\] svg\{animation:virtual-retry-spin/);
 const resultDetailSource=source.slice(source.indexOf("function virtualRenderAttemptDetail"),source.indexOf("function virtualRetryAvailabilityMessage"));
 assert.ok(resultDetailSource.indexOf("data-virtual-pdf")<resultDetailSource.indexOf('class="virtual-retry-action"'),"Descargar PDF debe quedar antes de la acción principal.");

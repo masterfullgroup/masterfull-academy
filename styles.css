@@ -14439,6 +14439,11 @@ body.virtual-review-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.virtual-attempt-detail-actions .result-action-download,.virtual-attempt-detail-actions .result-action-review,.virtual-attempt-detail-actions .virtual-retry-button{transition:none}}
 @media(forced-colors:active){.virtual-attempt-detail-actions .result-action-download,.virtual-attempt-detail-actions .result-action-review,.virtual-attempt-detail-actions .virtual-retry-button{border:1px solid ButtonText}}
 
+/* The primary action in the standalone result view stays unmistakably red when available. */
+#virtual-exam-result-content .virtual-attempt-detail-actions .virtual-retry-button:not(:disabled){border-color:#a72c3a;background:#c43143;color:#fff;box-shadow:0 3px 8px #97212e25}
+#virtual-exam-result-content .virtual-attempt-detail-actions .virtual-retry-button:not(:disabled):hover{border-color:#922331;background:#aa2938;color:#fff;box-shadow:0 5px 11px #97212e30;transform:none}
+#virtual-exam-result-content .virtual-attempt-detail-actions .virtual-retry-button:disabled{border-color:#c9d3d8;background:#e8edef;color:#52636c;box-shadow:none;opacity:1}
+
 /* Compact, grouped security and PDF permission controls. */
 .virtual-security-block{display:grid;gap:12px;margin:0;padding:0 0 16px;border:0;border-bottom:1px solid #d8e2e6}
 .virtual-security-block+.virtual-security-block{padding-top:16px}
