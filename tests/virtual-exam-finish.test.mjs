@@ -44,9 +44,9 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
     virtualReleaseScreenWakeLock:async()=>{},renderVirtualExamStudentPage(){shown.push("student-exams-list");},IntersectionObserver:class{},URL:{},Blob:class{},File:class{},DataTransfer:class{}};
   vm.createContext(resultContext);vm.runInContext(source,resultContext);
   resultContext.renderVirtualExamStudentPage=()=>shown.push("student-exams-list");
-  let serverFinish={attempt_id:"attempt-real",attempt_number:1,status:"submitted",grade:17.5,correct:14,incorrect:3,blank:3,completion_reason:"Entregado",finished_at:"2026-12-14T13:02:03Z"};
+  let serverFinish={attempt_id:"attempt-real",status:"submitted",grade:17.5,correct:14,incorrect:3,blank:3,completion_reason:"Entregado",finished_at:"2026-12-14T13:02:03Z"};
   resultContext.sb={rpc:async name=>name==="finish_virtual_exam"?{data:serverFinish,error:null}:{data:null,error:null}};
-  vm.runInContext('activeVirtualExam={attempt:{attempt_id:"attempt-real",started_at:"2026-12-14T12:00:00Z"},exam:{id:"exam-real",title:"Examen UMBRAL",grade_scale:20,attempts_allowed:1,publish_results:true,show_answer_key:false}};virtualTimer=11;virtualHeartbeat=12;virtualSaveTimer=13;virtualFlushPending=async()=>{}',resultContext);
+  vm.runInContext('activeVirtualExam={attempt:{attempt_id:"attempt-real",attempt_number:2,started_at:"2026-12-14T12:00:00Z"},exam:{id:"exam-real",title:"Examen UMBRAL",grade_scale:20,attempts_allowed:3,publish_results:true,show_answer_key:false}};virtualTimer=11;virtualHeartbeat=12;virtualSaveTimer=13;virtualFlushPending=async()=>{}',resultContext);
   assert.equal(await resultContext.virtualFinishStudentExam("submitted","Entregado"),true,"La vista solo cambia tras confirmación de cierre del servidor.");
   assert.deepEqual(shown,["virtual-exam-result-view"]);
   assert.match(resultContent.innerHTML,/Examen UMBRAL/);
@@ -57,6 +57,7 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   assert.match(resultContent.innerHTML,/14/);
   assert.match(resultContent.innerHTML,/class="incorrect"/);
   assert.match(resultContent.innerHTML,/class="blank"/);
+  assert.match(resultContent.innerHTML,/Resultado del intento <span>2<\/span>/,"Un intento nuevo conserva el número real recibido al iniciarlo, aunque finalizarlo no lo devuelva de nuevo.");
   assert.doesNotMatch(resultContent.innerHTML,/Finalizar examen|EVALUACIÓN EN CURSO|TIEMPO RESTANTE|Ficha digital/);
   assert.match(resultContent.innerHTML,/Intento/);
   assert.ok(resultContent.innerHTML.indexOf("class=\"virtual-attempt-detail-score\"")<resultContent.innerHTML.indexOf("class=\"virtual-attempt-detail-meta\""),"El puntaje y el tiempo deben preceder los metadatos del intento.");
