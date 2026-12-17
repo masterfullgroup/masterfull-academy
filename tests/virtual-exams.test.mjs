@@ -27,6 +27,8 @@ assert.match(migration, /create or replace function public\.save_virtual_exam_re
 assert.match(migration, /create or replace function public\.finish_virtual_exam/);
 assert.match(migration, /now\(\) >= a\.expires_at/);
 assert.match(migration, /create unique index if not exists virtual_exam_one_active_attempt_idx/);
+assert.match(migration,/values \(e\.id, auth\.uid\(\), next_number, target_session_token, least\(now\(\) \+ make_interval\(mins => e\.duration_minutes\), coalesce\(e\.closes_at, 'infinity'::timestamptz\)\)\)/,"Cada intento nuevo recibe un vencimiento propio que respeta duración y cierre.");
+assert.match(migration,/return jsonb_build_object\('attempt_id', a\.id, 'started_at', a\.started_at, 'expires_at', a\.expires_at, 'server_now', now\(\), 'status', a\.status, 'resumed', false/,"El inicio devuelve el ID y los tiempos del intento confirmado por el servidor.");
 
 const studentStartFunction = migration.match(/create or replace function public\.start_virtual_exam[\s\S]*?\n\$\$;/)?.[0] || "";
 assert.ok(studentStartFunction);
@@ -154,7 +156,7 @@ assert.match(styles, /\.virtual-settings-row\{grid-template-columns:130px 170px 
 assert.match(styles, /\.virtual-score-grid input\{width:140px/);
 assert.match(styles, /\.virtual-editor-shell\{width:100%;max-width:none/);
 assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /fonts\.googleapis\.com\/css2\?family=Inter/);
-assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-06/);
+assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /virtual-exams\.js\?v=20261216-07/);
 
 const draftMigration = readFileSync(new URL("../supabase/migrations/20261213020000_virtual_exam_drafts.sql", import.meta.url), "utf8");
 assert.match(draftMigration, /create or replace function public\.save_independent_virtual_exam_draft/);

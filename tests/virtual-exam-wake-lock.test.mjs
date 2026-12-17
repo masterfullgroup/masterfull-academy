@@ -70,14 +70,16 @@ function setup({supported=true,reject=false}={}){
   await harness.context.virtualReleaseScreenWakeLock();
   assert.equal(harness.locks[0].released,true,"Al finalizar se debe liberar el Wake Lock.");
   assert.ok(source.indexOf("virtualPrepareScreenWakeLock())")<source.indexOf('sb.rpc("start_virtual_exam"'),"La advertencia y activación deben ocurrir antes de iniciar el intento.");
-  assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/virtual-exams\.js\?v=20261216-06/);
+  assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/virtual-exams\.js\?v=20261216-07/);
 }
 
 assert.match(source,/async function virtualPrepareScreenWakeLock\(\)\{[^}]*return virtualRequestScreenWakeLock\(\);/);
 assert.match(source,/function virtualStudentCard\([\s\S]*?data-virtual-info="\$\{exam\.id\}"/);
 assert.doesNotMatch(source,/data-virtual-start=/,"Las tarjetas no deben iniciar intentos directamente.");
 assert.match(source,/virtualExamEntryBusy=true[\s\S]*?sb\.rpc\("check_virtual_exam_start"[\s\S]*?sb\.rpc\("start_virtual_exam"/);
-assert.match(source,/const sessionToken=state\?\.sessionToken\|\|crypto\.randomUUID\(\);\s*if\(!state\?\.sessionToken\)\{state=\{sessionToken\};sessionStorage\.setItem/);
+assert.match(source,/let sessionToken=state\?\.sessionToken\|\|crypto\.randomUUID\(\);\s*if\(!state\?\.sessionToken\)\{state=\{sessionToken\};virtualPersistStudentSessionState/);
+assert.match(source,/eligibility\.active_attempt===true[\s\S]*?sessionToken=crypto\.randomUUID\(\)/,"Un intento activo conserva su token y un intento nuevo obtiene otro token seguro.");
+assert.match(source,/virtualSyncServerClock\(data\.server_now,requestRoundTrip,data\.attempt_id\)/,"El cronómetro se sincroniza con el servidor para el intento confirmado.");
 const entryFlow=source.match(/async function virtualStartStudentExam\([\s\S]*?\n\}/)?.[0]||"";
 assert.ok(entryFlow);
 assert.doesNotMatch(entryFlow,/\b(?:alert|confirm|prompt)\s*\(/,"El ingreso interno no debe mostrar diálogos nativos.");
