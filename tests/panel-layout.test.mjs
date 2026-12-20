@@ -12,6 +12,6 @@ assert.match(css,/\.virtual-exam-info-page\{width:100%;max-width:none;margin:0;p
 assert.match(css,/\.virtual-info-start-button:not\(:disabled\)\{border-color:#103447!important;background:#103447!important;color:#fff!important/);
 assert.match(css,/@media\(max-width:900px\)[\s\S]*?body\.teacher-shell-mode\.app-shell-mode>main\{width:100%;margin:0;padding:18px/);
 assert.match(css,/@media\(max-width:600px\)[\s\S]*?\.virtual-exam-info-page\{padding:16px;gap:12px\}/);
-assert.match(html,/styles\.css\?v=20261216-07&virtual=20261216-09/);
+assert.match(html,/styles\.css\?v=20261216-08&virtual=20261216-10/);
 
 console.log("OK: paneles ocupan el ancho disponible y ajustan sus márgenes en desktop, tablet y móvil");

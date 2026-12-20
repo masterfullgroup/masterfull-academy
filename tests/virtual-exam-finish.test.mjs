@@ -103,7 +103,9 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
   assert.match(content.innerHTML,/attempt-older/);
   assert.match(content.innerHTML,/attempt-newer/);
   assert.match(content.innerHTML,/Intentos realizados/);
-  assert.doesNotMatch(content.innerHTML,/2 \/ 2|Promedio|virtual-exam-evolution|Ver resultado/);
+  assert.match(content.innerHTML,/class="virtual-performance-attempt-ratio">2<small> \/ 2<\/small>/,"La cabecera relaciona intentos realizados con el máximo permitido.");
+  assert.match(content.innerHTML,/virtual-performance-title-icon/);
+  assert.doesNotMatch(content.innerHTML,/Promedio|virtual-exam-evolution|Ver resultado/);
   assert.match(content.innerHTML,/Intento 2/);
   older.handler();
   assert.match(detail.innerHTML,/Resultado del intento <span>1/);
@@ -121,6 +123,8 @@ assert.match(finishStyles,/\.virtual-performance-main\{display:grid;grid-templat
 assert.match(finishStyles,/\.virtual-performance-heading-metrics\{gap:12px\}/,"Las métricas superiores deben tener separación visual suficiente.");
 assert.match(finishStyles,/\.virtual-performance-heading-metrics>div\{min-width:136px;gap:5px;padding:10px 14px;border:1px solid #[a-f0-9]+;border-radius:8px;background:#[a-f0-9]+\}/,"Cada métrica debe distinguirse con espacio y contenedor propio.");
 assert.match(finishStyles,/@media\(max-width:620px\)\{\.virtual-performance-heading-metrics\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"Las métricas deben redistribuirse en dos bloques al usar móvil.");
+assert.match(finishStyles,/\.virtual-performance-title-icon\{display:grid;width:48px;height:48px/,"El título usa un icono de evaluación alineado y no decorativo.");
+assert.match(finishStyles,/background:linear-gradient\(112deg,#103447 0%,#123b50 62%,#16475c 100%\)/,"El degradado conserva una transición sutil dentro del azul petróleo institucional.");
 const finishSource=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
 const openAttemptSource=finishSource.slice(finishSource.indexOf("async function virtualOpenStudentExam("),finishSource.indexOf("function virtualRenderAnswerSheet("));
 assert.match(openAttemptSource,/virtualExamFinishBusy=false[\s\S]*?virtualEnableFinishButton\(\)/,"Cada intento nuevo debe reactivar el botón, incluso si el navegador conserva el estado del intento anterior.");
