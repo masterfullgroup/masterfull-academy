@@ -885,9 +885,11 @@ function virtualUpdateReviewSummary(modal,grid,answerKeyAvailable){
   set("[data-review-total]",counts.all);set("[data-review-correct]",answerKeyAvailable?counts["is-correct"]:"—");set("[data-review-incorrect]",answerKeyAvailable?counts["is-incorrect"]:"—");set("[data-review-blank]",counts["is-blank"]);
   for(const filter of ["all","is-correct","is-incorrect","is-blank"])set(`[data-review-filter-count="${filter}"]`,filter==="all"?counts.all:answerKeyAvailable?counts[filter]:filter==="is-blank"?counts[filter]:"—");
   const segments=modal.querySelectorAll("[data-review-segment]");segments.forEach(segment=>{const state=segment.dataset.reviewSegment;segment.hidden=!answerKeyAvailable;segment.style.width=counts.all?`${(counts[state]/counts.all)*100}%`:"0%";});
-  const note=modal.querySelector(".virtual-review-permission-note");if(note)note.hidden=answerKeyAvailable;
+  const note=modal.querySelector(".virtual-review-permission-note");
+  const permissionMessage="Las respuestas correctas estarán disponibles cuando se publiquen las claves.";
+  if(note){note.hidden=answerKeyAvailable;note.textContent=permissionMessage;}
   const filters=[...modal.querySelectorAll("[data-review-filter]")],answerFilters=filters.filter(button=>button.dataset.reviewFilter==="is-correct"||button.dataset.reviewFilter==="is-incorrect");
-  answerFilters.forEach(button=>{button.disabled=!answerKeyAvailable;});
+  answerFilters.forEach(button=>{button.disabled=false;});
   if(!answerKeyAvailable&&answerFilters.some(button=>button.getAttribute("aria-pressed")==="true")){
     filters.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.reviewFilter==="all")));
     cells.forEach(cell=>{cell.hidden=false;});
@@ -896,7 +898,14 @@ function virtualUpdateReviewSummary(modal,grid,answerKeyAvailable){
     if(button.disabled)return;
     const filter=button.dataset.reviewFilter;
     modal.querySelectorAll("[data-review-filter]").forEach(option=>option.setAttribute("aria-pressed",String(option===button)));
-    cells.forEach(cell=>{cell.hidden=filter!=="all"&&!cell.classList.contains(filter);});
+    const needsPublishedKey=!answerKeyAvailable&&(filter==="is-correct"||filter==="is-incorrect");
+    cells.forEach(cell=>{cell.hidden=needsPublishedKey||(filter!=="all"&&!cell.classList.contains(filter));});
+    if(note){
+      note.hidden=answerKeyAvailable;
+      note.textContent=needsPublishedKey
+        ?`El filtro «${filter==="is-correct"?"Correctas":"Incorrectas"}» estará disponible cuando se publiquen las claves.`
+        :permissionMessage;
+    }
   });
 }
 

@@ -63,7 +63,7 @@ assert.equal(permissionNote.hidden,false,"Sin permiso de claves, se informa cuá
   counts.forEach(count=>values.set(`[data-review-filter-count="${count.dataset.reviewFilterCount}"]`,count));
   const summaryModal={querySelector(selector){return values.get(selector)||null;},querySelectorAll(selector){if(selector==="[data-review-segment]")return segments;if(selector==="[data-review-filter]")return filters;if(selector==='[data-review-filter="is-correct"],[data-review-filter="is-incorrect"]')return filters.slice(1,3);return[];}};
   for(const key of ["total","correct","incorrect","blank"])values.set(`[data-review-${key}]`,{textContent:""});
-  values.set(".virtual-review-permission-note",{hidden:true});
+  const permissionNote={hidden:true,textContent:""};values.set(".virtual-review-permission-note",permissionNote);
   summaryModal.querySelectorAll=selector=>selector==="[data-review-segment]"?segments:selector==="[data-review-filter]"?filters:selector==='[data-review-filter="is-correct"],[data-review-filter="is-incorrect"]'?filters.slice(1,3):selector.includes("[data-review-filter-count=")?counts.filter(count=>selector.includes(`"${count.dataset.reviewFilterCount}"`)):[];
   const summaryGrid={querySelectorAll(){return cells;}};
   context.virtualUpdateReviewSummary(summaryModal,summaryGrid,true);
@@ -75,12 +75,17 @@ assert.equal(permissionNote.hidden,false,"Sin permiso de claves, se informa cuá
   assert.equal(cells[0].hidden,true);assert.equal(cells[2].hidden,false);assert.equal(filters[2].attrs["aria-pressed"],"true");
   context.virtualUpdateReviewSummary(summaryModal,summaryGrid,false);
   assert.equal(values.get("[data-review-correct]").textContent,"—");
-  assert.equal(filters[1].disabled,true);assert.equal(filters[2].disabled,true);
-  filters[2].attrs["aria-pressed"]="true";
-  context.virtualUpdateReviewSummary(summaryModal,summaryGrid,false);
-  assert.equal(filters[2].attrs["aria-pressed"],"false","Un filtro deshabilitado nunca debe conservar el estado seleccionado de alto contraste.");
-  assert.equal(filters[0].attrs["aria-pressed"],"true","Al ocultarse las claves, la selección vuelve a Todas.");
-  assert.ok(cells.every(cell=>!cell.hidden),"Al ocultarse las claves, la cuadrícula vuelve a mostrar todas las respuestas.");
+  assert.equal(filters[1].disabled,false,"Correctas sigue siendo interactivo antes de publicar las claves.");
+  assert.equal(filters[2].disabled,false,"Incorrectas sigue siendo interactivo antes de publicar las claves.");
+  filters[2].onclick();
+  assert.equal(filters[2].attrs["aria-pressed"],"true","El filtro seleccionado se refleja visualmente incluso si las claves no están publicadas.");
+  assert.ok(cells.every(cell=>cell.hidden),"No se atribuyen respuestas correctas o incorrectas sin claves publicadas.");
+  assert.match(permissionNote.textContent,/Incorrectas.*cuando se publiquen las claves/);
+  filters[3].onclick();
+  assert.ok(cells[3].hidden===false&&cells.slice(0,3).every(cell=>cell.hidden),"En blanco filtra las respuestas propias aunque las claves sigan protegidas.");
+  filters[0].onclick();
+  assert.ok(cells.every(cell=>!cell.hidden),"Todas restaura las respuestas propias antes de publicar claves.");
+  assert.equal(filters[0].attrs["aria-pressed"],"true","El filtro Todas refleja su selección.");
   assert.equal(counts[3].textContent,"1");
 }
 
