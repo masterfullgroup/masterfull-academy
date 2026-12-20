@@ -14260,6 +14260,18 @@ body.virtual-exam-result-mode>main{display:block;width:100%;max-width:none;min-h
 @media(prefers-reduced-motion:reduce){.virtual-performance-back,.virtual-attempt-ranking-row,.virtual-attempt-detail-actions .btn{transition:none}}
 @media(forced-colors:active){.virtual-performance-back,.virtual-attempt-ranking-row,.virtual-attempt-detail-actions .btn{border:1px solid ButtonText}.virtual-attempt-ranking-row.is-selected{outline:2px solid Highlight}.virtual-attempt-position{border:1px solid ButtonText}}
 
+/* Give the result-header metrics their own breathing room. */
+.virtual-exam-performance-heading{column-gap:clamp(22px,2.7vw,40px);padding-inline:clamp(22px,2.3vw,36px)}
+.virtual-performance-heading-metrics{gap:12px}
+.virtual-performance-heading-metrics>div{min-width:136px;gap:5px;padding:10px 14px;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0a}
+.virtual-performance-heading-metrics span{font-size:12px;line-height:1.35}
+.virtual-performance-heading-metrics strong{font-size:18px;line-height:1.2}
+.virtual-performance-best{min-width:192px;gap:11px}
+.virtual-performance-trophy{width:25px;height:25px;flex:0 0 25px}
+.virtual-performance-back{min-height:46px;padding-inline:16px}
+@media(max-width:1040px){.virtual-exam-performance-heading{column-gap:24px}.virtual-performance-heading-metrics{gap:10px}.virtual-performance-heading-metrics>div{min-width:124px;padding:9px 12px}.virtual-performance-best{min-width:178px}}
+@media(max-width:620px){.virtual-performance-heading-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}.virtual-performance-heading-metrics>div,.virtual-performance-best{min-width:0;min-height:66px;padding:10px 12px}.virtual-performance-best{justify-content:flex-start}.virtual-performance-heading-metrics strong{font-size:17px}.virtual-performance-trophy{width:22px;height:22px;flex-basis:22px}}
+
 /* Teacher independent exam administration */
 .virtual-teacher-page{gap:16px}
 .virtual-list-heading{align-items:center;padding:0 0 15px;border-bottom:1px solid #dbe5e9}

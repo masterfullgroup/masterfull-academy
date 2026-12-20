@@ -116,7 +116,11 @@ console.log("OK: si falla el cierre, el examen conserva las respuestas y permite
 
 assert.match(fs.readFileSync(new URL("../index.html",import.meta.url),"utf8"),/id="virtual-exam-result-view"/);
 assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/body\.virtual-exam-result-mode>main\{[^}]*display:block/);
-assert.match(fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8"),/\.virtual-performance-main\{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
+const finishStyles=fs.readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+assert.match(finishStyles,/\.virtual-performance-main\{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
+assert.match(finishStyles,/\.virtual-performance-heading-metrics\{gap:12px\}/,"Las métricas superiores deben tener separación visual suficiente.");
+assert.match(finishStyles,/\.virtual-performance-heading-metrics>div\{min-width:136px;gap:5px;padding:10px 14px;border:1px solid #[a-f0-9]+;border-radius:8px;background:#[a-f0-9]+\}/,"Cada métrica debe distinguirse con espacio y contenedor propio.");
+assert.match(finishStyles,/@media\(max-width:620px\)\{\.virtual-performance-heading-metrics\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"Las métricas deben redistribuirse en dos bloques al usar móvil.");
 const finishSource=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
 const openAttemptSource=finishSource.slice(finishSource.indexOf("async function virtualOpenStudentExam("),finishSource.indexOf("function virtualRenderAnswerSheet("));
 assert.match(openAttemptSource,/virtualExamFinishBusy=false[\s\S]*?virtualEnableFinishButton\(\)/,"Cada intento nuevo debe reactivar el botón, incluso si el navegador conserva el estado del intento anterior.");
