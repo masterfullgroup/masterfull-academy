@@ -14273,23 +14273,24 @@ body.virtual-exam-result-mode>main{display:block;width:100%;max-width:none;min-h
 @media(max-width:620px){.virtual-performance-heading-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}.virtual-performance-heading-metrics>div,.virtual-performance-best{min-width:0;min-height:66px;padding:10px 12px}.virtual-performance-best{justify-content:flex-start}.virtual-performance-heading-metrics strong{font-size:17px}.virtual-performance-trophy{width:22px;height:22px;flex-basis:22px}}
 
 /* Refined UMBRAL results header: clear title, separated metrics and return action. */
-.virtual-exam-performance-heading{gap:clamp(22px,2.8vw,42px);background:linear-gradient(112deg,#103447 0%,#123b50 62%,#16475c 100%)}
+.virtual-exam-performance-heading{gap:clamp(26px,3vw,46px);background:linear-gradient(112deg,#103447 0%,#123b50 62%,#16475c 100%)}
 .virtual-performance-title{display:flex;align-items:center;gap:15px}
 .virtual-performance-title-icon{display:grid;width:48px;height:48px;flex:0 0 48px;place-items:center;border:1px solid #ffffff24;border-radius:11px;background:#ffffff0d;color:#d8eef2}
 .virtual-performance-title-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .virtual-performance-title-copy{min-width:0}
-.virtual-performance-heading-metrics{gap:14px}
-.virtual-performance-heading-metrics>div{min-width:148px;min-height:76px;align-content:center;gap:5px;padding:11px 15px;border-color:#ffffff20;background:#ffffff0c}
+.virtual-performance-heading-metrics{gap:20px}
+.virtual-performance-heading-metrics>div{min-width:164px;min-height:78px;align-content:center;gap:6px;padding:12px 17px;border-color:#ffffff20;background:#ffffff0c}
 .virtual-performance-heading-metrics strong{font-size:21px;font-weight:650;letter-spacing:-.02em}
 .virtual-performance-heading-metrics .virtual-performance-attempt-ratio{font-variant-numeric:tabular-nums}
 .virtual-performance-attempt-ratio small{color:#cce0e6;font-size:15px;font-weight:500;letter-spacing:0}
-.virtual-performance-best{min-width:210px;gap:12px}
+.virtual-performance-best{min-width:226px;gap:13px}
 .virtual-performance-best>span{min-width:0;gap:5px}
 .virtual-performance-best strong{white-space:nowrap}
 .virtual-performance-trophy{width:26px;height:26px;flex-basis:26px}
-.virtual-performance-back{min-width:184px;min-height:46px;padding-inline:17px}
-@media(max-width:1040px){.virtual-exam-performance-heading{gap:14px 25px}.virtual-performance-title{gap:12px}.virtual-performance-heading-metrics{gap:12px}.virtual-performance-heading-metrics>div{min-width:148px}.virtual-performance-best{min-width:200px}}
-@media(max-width:620px){.virtual-exam-performance-heading{gap:13px;padding:16px}.virtual-performance-title{align-items:flex-start;gap:11px}.virtual-performance-title-icon{width:40px;height:40px;flex-basis:40px;border-radius:9px}.virtual-performance-title-icon svg{width:21px;height:21px}.virtual-performance-heading-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.virtual-performance-heading-metrics>div,.virtual-performance-best{min-width:0;min-height:73px;padding:10px}.virtual-performance-heading-metrics span{font-size:11px}.virtual-performance-heading-metrics strong,.virtual-performance-heading-metrics .virtual-performance-attempt-ratio{font-size:19px}.virtual-performance-attempt-ratio small{font-size:13px}.virtual-performance-best{gap:8px}.virtual-performance-trophy{width:20px;height:20px;flex-basis:20px}.virtual-performance-back{min-width:0}}
+.virtual-performance-back{position:relative;min-width:184px;min-height:46px;padding-inline:17px}
+.virtual-performance-back::before{position:absolute;top:50%;left:-24px;width:1px;height:42px;background:#ffffff35;content:"";transform:translateY(-50%)}
+@media(max-width:1040px){.virtual-exam-performance-heading{gap:14px 25px}.virtual-performance-title{gap:12px}.virtual-performance-heading-metrics{gap:12px}.virtual-performance-heading-metrics>div{min-width:148px}.virtual-performance-best{min-width:200px}.virtual-performance-back::before{left:-14px;height:36px}}
+@media(max-width:620px){.virtual-exam-performance-heading{gap:13px;padding:16px}.virtual-performance-title{align-items:flex-start;gap:11px}.virtual-performance-title-icon{width:40px;height:40px;flex-basis:40px;border-radius:9px}.virtual-performance-title-icon svg{width:21px;height:21px}.virtual-performance-heading-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.virtual-performance-heading-metrics>div,.virtual-performance-best{min-width:0;min-height:73px;padding:10px}.virtual-performance-heading-metrics span{font-size:11px}.virtual-performance-heading-metrics strong,.virtual-performance-heading-metrics .virtual-performance-attempt-ratio{font-size:19px}.virtual-performance-attempt-ratio small{font-size:13px}.virtual-performance-best{gap:8px}.virtual-performance-trophy{width:20px;height:20px;flex-basis:20px}.virtual-performance-back{min-width:0}.virtual-performance-back::before{display:none}}
 @media(max-width:360px){.virtual-performance-heading-metrics{grid-template-columns:minmax(0,1fr)}.virtual-performance-heading-metrics>div,.virtual-performance-best{min-height:64px}}
 
 /* Teacher independent exam administration */

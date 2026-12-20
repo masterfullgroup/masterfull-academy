@@ -125,6 +125,9 @@ assert.match(finishStyles,/\.virtual-performance-heading-metrics>div\{min-width:
 assert.match(finishStyles,/@media\(max-width:620px\)\{\.virtual-performance-heading-metrics\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"Las métricas deben redistribuirse en dos bloques al usar móvil.");
 assert.match(finishStyles,/\.virtual-performance-title-icon\{display:grid;width:48px;height:48px/,"El título usa un icono de evaluación alineado y no decorativo.");
 assert.match(finishStyles,/background:linear-gradient\(112deg,#103447 0%,#123b50 62%,#16475c 100%\)/,"El degradado conserva una transición sutil dentro del azul petróleo institucional.");
+assert.match(finishStyles,/\.virtual-performance-heading-metrics\{gap:20px\}/,"Los indicadores deben tener más espacio entre sí.");
+assert.match(finishStyles,/\.virtual-performance-back::before\{position:absolute;top:50%;left:-24px;width:1px;height:42px/,"El botón de regreso queda separado de las métricas por un divisor discreto.");
+assert.match(finishStyles,/@media\(max-width:620px\)[\s\S]*?\.virtual-performance-back::before\{display:none\}/,"El divisor desaparece en móvil para conservar una distribución limpia.");
 const finishSource=fs.readFileSync(new URL("../virtual-exams.js",import.meta.url),"utf8");
 const openAttemptSource=finishSource.slice(finishSource.indexOf("async function virtualOpenStudentExam("),finishSource.indexOf("function virtualRenderAnswerSheet("));
 assert.match(openAttemptSource,/virtualExamFinishBusy=false[\s\S]*?virtualEnableFinishButton\(\)/,"Cada intento nuevo debe reactivar el botón, incluso si el navegador conserva el estado del intento anterior.");
